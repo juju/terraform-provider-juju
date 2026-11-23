@@ -84,8 +84,8 @@ resource "juju_application" "this" {
   trust = true
   expose {}
 
-  # Write-only credentials require Terraform >= 1.11. Increment the version
-  # whenever the credentials change so Terraform sends the new values to Juju.
+  # Increment the version whenever the write-only credentials change so
+  # Terraform sends the new values to Juju.
   registry_credentials_wo = {
     "ghcr.io/canonical" = {
       username = "username"

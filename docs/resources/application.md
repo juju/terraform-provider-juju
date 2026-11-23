@@ -98,8 +98,8 @@ resource "juju_application" "this" {
   trust = true
   expose {}
 
-  # Write-only credentials require Terraform >= 1.11. Increment the version
-  # whenever the credentials change so Terraform sends the new values to Juju.
+  # Increment the version whenever the write-only credentials change so
+  # Terraform sends the new values to Juju.
   registry_credentials_wo = {
     "ghcr.io/canonical" = {
       username = "username"
@@ -152,8 +152,7 @@ resource "juju_application" "this" {
 	resources.
 
 	Be cautious when changing the OCI image URL or a pinned image as this will send the currently supplied credentials. If the supplied
-	credentials are empty, OCI images will be configured without authentication.
-	Requires Terraform >= 1.11. (see [below for nested schema](#nestedatt--registry_credentials_wo))
+	credentials are empty, OCI images will be configured without authentication. (see [below for nested schema](#nestedatt--registry_credentials_wo))
 - `registry_credentials_wo_version` (Number) The version of registry_credentials_wo. Increment this value to trigger an update of the write-only registry credentials.
 - `resources` (Map of String) Charm resources. Must evaluate to a string. A resource could be a resource revision number from CharmHub or a custom OCI image resource.
 Specify a resource other than the default for a charm. Note that not all charms have resources.

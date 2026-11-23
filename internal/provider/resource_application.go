@@ -87,7 +87,6 @@ const (
 
 	Be cautious when changing the OCI image URL or a pinned image as this will send the currently supplied credentials. If the supplied
 	credentials are empty, OCI images will be configured without authentication.
-	Requires Terraform >= 1.11.
 `
 	resourceKeyMarkdownDescription = `
 Charm resources. Must evaluate to a string. A resource could be a resource revision number from CharmHub or a custom OCI image resource.
