@@ -1941,6 +1941,93 @@ func TestAcc_ResourceApplication_StorageK8s(t *testing.T) {
 	})
 }
 
+// TestAcc_ResourceApplication_UpdateStorageDirectives tests that adding a
+// new storage directive to an existing application is applied via the update
+// path. The only change in the plan is the new storage directive, so the
+// update reaches Juju with no charm and no resource changes and must still
+// be applied, without upgrading the pinned charm revision.
+func TestAcc_ResourceApplication_UpdateStorageDirectives(t *testing.T) {
+	// The Postgresql charm does not yet support Juju 4.
+	SkipAgainstJuju4(t)
+
+	if testingCloud != LXDCloudTesting {
+		t.Skip(t.Name() + " only runs with LXD")
+	}
+	modelName := acctest.RandomWithPrefix("tf-test-application-storage")
+	appName := "test-app-storage"
+
+	storageConstraints := map[string]string{"label": "pgdata", "size": "1M"}
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: frameworkProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccResourceApplicationStorageUpdate(modelName, appName, "postgresql", nil),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrPair("juju_model."+modelName, "uuid", "juju_application."+appName, "model_uuid"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage_directives.#", "0"),
+				),
+			},
+			{
+				// Adding the storage directive is the only change in the
+				// plan: no charm, resource or config updates.
+				Config: testAccResourceApplicationStorageUpdate(modelName, appName, "postgresql", storageConstraints),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage_directives.pgdata", "1M"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage.0.label", "pgdata"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage.0.count", "1"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage.0.size", "1M"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage.0.pool", "lxd"),
+					// The pinned charm revision must be left untouched.
+					resource.TestCheckResourceAttr("juju_application."+appName, "charm.0.revision", "553"),
+				),
+			},
+		},
+	})
+}
+
+// TestAcc_ResourceApplication_UpdateStorageDirectivesK8s is the MicroK8s
+// counterpart of TestAcc_ResourceApplication_UpdateStorageDirectives.
+func TestAcc_ResourceApplication_UpdateStorageDirectivesK8s(t *testing.T) {
+	// The Postgresql-k8s charm does not yet support Juju 4.
+	SkipAgainstJuju4(t)
+
+	if testingCloud != MicroK8sTesting {
+		t.Skip(t.Name() + " only runs with Microk8s")
+	}
+	modelName := acctest.RandomWithPrefix("tf-test-application-storage")
+	appName := "test-app-storage"
+
+	storageConstraints := map[string]string{"label": "pgdata", "size": "1M"}
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: frameworkProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccResourceApplicationStorageUpdate(modelName, appName, "postgresql-k8s", nil),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrPair("juju_model."+modelName, "uuid", "juju_application."+appName, "model_uuid"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage_directives.#", "0"),
+				),
+			},
+			{
+				Config: testAccResourceApplicationStorageUpdate(modelName, appName, "postgresql-k8s", storageConstraints),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage_directives.pgdata", "1M"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage.0.label", "pgdata"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage.0.count", "1"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage.0.size", "1M"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage.0.pool", "kubernetes"),
+					// The pinned charm revision must be left untouched.
+					resource.TestCheckResourceAttr("juju_application."+appName, "charm.0.revision", "300"),
+				),
+			},
+		},
+	})
+}
+
 func TestAcc_ResourceApplication_UnsetConfigUsingNull(t *testing.T) {
 	modelName := acctest.RandomWithPrefix("tf-test-application-unset-config")
 	appName := "test-app"
@@ -2740,6 +2827,42 @@ resource "juju_application" "{{.AppName}}" {
 `, internaltesting.TemplateData{
 		"ModelName":          modelName,
 		"AppName":            appName,
+		"StorageConstraints": storageConstraints,
+	})
+}
+
+func testAccResourceApplicationStorageUpdate(modelName, appName, charmName string, storageConstraints map[string]string) string {
+	revision := 553
+	if charmName == "postgresql-k8s" {
+		revision = 300
+	}
+	return internaltesting.GetStringFromTemplateWithData("testAccResourceApplicationStorageUpdate", `
+resource "juju_model" "{{.ModelName}}" {
+  name = "{{.ModelName}}"
+}
+
+resource "juju_application" "{{.AppName}}" {
+  model_uuid = juju_model.{{.ModelName}}.uuid
+  name = "{{.AppName}}"
+  charm {
+    name = "{{.CharmName}}"
+	channel = "14/stable"
+	revision = {{.CharmRevision}}
+  }
+
+  {{ if .StorageConstraints }}
+  storage_directives = {
+    {{.StorageConstraints.label}} = "{{.StorageConstraints.size}}"
+  }
+  {{ end }}
+
+  units = 1
+}
+`, internaltesting.TemplateData{
+		"ModelName":          modelName,
+		"AppName":            appName,
+		"CharmName":          charmName,
+		"CharmRevision":      revision,
 		"StorageConstraints": storageConstraints,
 	})
 }
