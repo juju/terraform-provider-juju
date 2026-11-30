@@ -24,6 +24,7 @@ import (
 	"github.com/juju/juju/environs/config"
 	"github.com/juju/juju/rpc/params"
 	"github.com/juju/utils/v4"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 )
@@ -646,6 +647,32 @@ func (s *ApplicationSuite) TestComputeCharmIDChannel() {
 			assertChannel(charmID.Origin.ParamsCharmOrigin())
 		})
 	}
+}
+
+func TestFilterEndpointBindings(t *testing.T) {
+	t.Run("refresh distinguishes tracked endpoints from inherited endpoints", func(t *testing.T) {
+		live := map[string]string{"": "management", "tracked": "management", "inherited": "management"}
+		tracked := map[string]struct{}{"tracked": {}}
+		assert.Equal(t, map[string]string{"": "management", "tracked": "management"},
+			filterEndpointBindings(live, "alpha", tracked))
+	})
+
+	live := map[string]string{
+		"":           "alpha",
+		"tracked":    "alpha",
+		"inherited":  "alpha",
+		"overridden": "public",
+	}
+
+	t.Run("refresh keeps a tracked app default matching the model default", func(t *testing.T) {
+		tracked := map[string]struct{}{"": {}, "tracked": {}, "removed": {}}
+		assert.Equal(t, map[string]string{"": "alpha", "tracked": "alpha", "overridden": "public"},
+			filterEndpointBindings(live, "alpha", tracked))
+	})
+
+	t.Run("import includes only overrides", func(t *testing.T) {
+		assert.Equal(t, map[string]string{"overridden": "public"}, filterEndpointBindings(live, "alpha", nil))
+	})
 }
 
 func (s *ApplicationSuite) TestReadApplicationPreservesDeadApplicationError() {

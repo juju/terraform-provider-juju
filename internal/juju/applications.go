@@ -318,6 +318,8 @@ type CreateApplicationResponse struct {
 type ReadApplicationInput struct {
 	ModelUUID string
 	AppName   string
+	// TrackedBindingEndpoints includes "" if the application default is tracked.
+	TrackedBindingEndpoints map[string]struct{}
 }
 
 // ReadApplicationResponse contains application details returned by ReadApplication.
@@ -821,20 +823,7 @@ func (c applicationsClient) ReadApplication(ctx context.Context, input *ReadAppl
 	if err != nil {
 		return nil, err
 	}
-	appDefaultSpace := appStatus.EndpointBindings[""]
-	if appDefaultSpace == "" {
-		appDefaultSpace = defaultSpace
-	}
-
-	endpointBindings := make(map[string]string)
-	if appDefaultSpace != defaultSpace {
-		endpointBindings[""] = appDefaultSpace
-	}
-	for endpoint, space := range appStatus.EndpointBindings {
-		if endpoint != "" && space != appDefaultSpace {
-			endpointBindings[endpoint] = space
-		}
-	}
+	endpointBindings := filterEndpointBindings(appStatus.EndpointBindings, defaultSpace, input.TrackedBindingEndpoints)
 
 	resourcesAPIClient, err := c.getResourceAPIClient(conn)
 	if err != nil {
@@ -1624,6 +1613,24 @@ func addPendingResources(ctx context.Context, appName string, charmResourcesToAd
 	}
 
 	return resourceIDs, nil
+}
+
+func filterEndpointBindings(liveBindings map[string]string, modelDefaultSpace string, trackedEndpoints map[string]struct{}) map[string]string {
+	appDefaultSpace := liveBindings[""]
+	if appDefaultSpace == "" {
+		appDefaultSpace = modelDefaultSpace
+	}
+
+	bindings := make(map[string]string)
+	if _, tracked := trackedEndpoints[""]; tracked || appDefaultSpace != modelDefaultSpace {
+		bindings[""] = appDefaultSpace
+	}
+	for endpoint, space := range liveBindings {
+		if _, tracked := trackedEndpoints[endpoint]; endpoint != "" && (tracked || space != appDefaultSpace) {
+			bindings[endpoint] = space
+		}
+	}
+	return bindings
 }
 
 func computeUpdatedBindings(modelDefaultSpace string, currentBindings map[string]string, inputBindings map[string]string, appName string) (params.ApplicationMergeBindingsArgs, error) {
