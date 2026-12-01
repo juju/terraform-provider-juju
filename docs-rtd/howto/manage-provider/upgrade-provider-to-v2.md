@@ -32,11 +32,11 @@ An upgrade from v0 -> v1 -> v2 is necessary to upgrade the schema of resources a
 1. Set the Juju provider version constraint to `~> 1.5.0` in your Terraform configuration.
 2. Run `terraform init -upgrade` to install the latest v1.5 patch release.
 3. Run `terraform plan` to review any changes, then run `terraform apply` while still on v1.5.
-   Run the apply even if the plan shows no infrastructure changes: a plan alone does not save updates to Terraform state.
+   Run the apply even if the plan shows no infrastructure changes, a plan alone does not save updates to Terraform state.
 
 Wait for the apply to succeed before changing the version constraint to v2.
 
-### Verify the state migration
+### [Optional] Verify the state migration
 
 After applying with v1.5, run this read-only check from the same Terraform configuration and workspace.
 To see what changed, run it before the v1.5 apply as well and compare the output.
