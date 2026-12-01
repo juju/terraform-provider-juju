@@ -269,7 +269,10 @@ func (r *applicationResource) Schema(ctx context.Context, _ resource.SchemaReque
 					" See https://documentation.ubuntu.com/juju/3.6/reference/storage/ for more details." +
 					" If a pool is not specified, the model's default pool will be used." +
 					" Changing an existing key/value pair will cause the application to be replaced." +
-					" Adding a new key/value pair will add storage to the application on upgrade.",
+					" Adding a new key/value pair sets the storage directive for units added afterwards;" +
+					" storage already attached to existing units is not changed." +
+					" Unless the charm is refreshed in the same update, this requires Juju 3.6.10 or later" +
+					" and is not yet supported by Juju 4.",
 				ElementType: types.StringType,
 				Optional:    true,
 				Validators: []validator.Map{

@@ -24,6 +24,7 @@ import (
 	charmresources "github.com/juju/juju/domain/deployment/charm/resource"
 	"github.com/juju/juju/environs/config"
 	"github.com/juju/juju/rpc/params"
+	"github.com/juju/names/v6"
 	"github.com/juju/utils/v4"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
@@ -578,12 +579,23 @@ func (s *ApplicationSuite) TestUpdateCharmAndResourcesStorageDirectivesOnly() {
 	s.Require().NoError(err)
 	curOrigin := apicharm.Origin{Source: "charm-hub", Type: "charm"}
 	s.mockApplicationClient.EXPECT().GetCharmURLOrigin(gomock.Any(), "testapplication").Return(curURL, curOrigin, nil)
-	// New storage directives must reach SetCharm even when the charm and
-	// resources are unchanged, without triggering a resource refresh.
-	s.mockApplicationClient.EXPECT().SetCharm(gomock.Any(), apiapplication.SetCharmConfig{
-		ApplicationName:   "testapplication",
-		CharmID:           apiapplication.CharmID{URL: curURL.String(), Origin: curOrigin},
-		StorageDirectives: directives,
+	s.mockApplicationClient.EXPECT().BestAPIVersion().Return(22)
+	s.mockApplicationClient.EXPECT().GetApplicationStorage("testapplication").Return(apiapplication.ApplicationStorageInfo{
+		StorageConstraints: map[string]jujustorage.Directive{
+			"data": {Pool: "lxd", Size: 99, Count: 1},
+			"logs": {Pool: "lxd", Size: 2048, Count: 2},
+		},
+	}, nil)
+	// The charm is unchanged, so the new directives are applied on their
+	// own: SetCharm is not called and resources are not refreshed. The
+	// directives of other storage are sent back unchanged, because Juju
+	// resets any that are left out.
+	s.mockApplicationClient.EXPECT().UpdateApplicationStorage(apiapplication.ApplicationStorageUpdate{
+		ApplicationTag: names.NewApplicationTag("testapplication"),
+		StorageConstraints: map[string]jujustorage.Directive{
+			"data": {Pool: "lxd", Size: 1024, Count: 1},
+			"logs": {Pool: "lxd", Size: 2048, Count: 2},
+		},
 	}).Return(nil)
 
 	err = client.UpdateCharmAndResources(s.T().Context(), &UpdateApplicationInput{
@@ -592,6 +604,139 @@ func (s *ApplicationSuite) TestUpdateCharmAndResourcesStorageDirectivesOnly() {
 		StorageDirectives: directives,
 	}, s.mockApplicationClient, nil, s.mockResourceAPIClient)
 	s.Require().NoError(err)
+}
+
+func (s *ApplicationSuite) TestUpdateCharmAndResourcesStorageDirectivesWithCharmRefresh() {
+	defer s.setupMocks(s.T()).Finish()
+	client := s.getApplicationsClient()
+
+	directives := map[string]jujustorage.Directive{
+		"data": {Pool: "lxd", Size: 1024, Count: 1},
+	}
+	curURL, err := charm.ParseURL("ch:amd64/test-charm-93")
+	s.Require().NoError(err)
+	curOrigin := apicharm.Origin{
+		Source:       "charm-hub",
+		Type:         "charm",
+		Risk:         "stable",
+		Architecture: "amd64",
+		Base: corebase.Base{
+			OS:      "ubuntu",
+			Channel: corebase.Channel{Track: "22.04", Risk: "stable"},
+		},
+	}
+	s.mockApplicationClient.EXPECT().GetCharmURLOrigin(gomock.Any(), "testapplication").Return(curURL, curOrigin, nil).Times(2)
+	s.mockConnection.EXPECT().BestFacadeVersion("Charms").Return(7).AnyTimes()
+	s.mockConnection.EXPECT().APICall(gomock.Any(), "Charms", 7, "", "ResolveCharms", gomock.Any(), gomock.Any()).
+		DoAndReturn(func(ctx context.Context, objType string, version int, id, request string, args, response any) error {
+			requested := args.(params.ResolveCharmsWithChannel).Resolve[0]
+			response.(*params.ResolveCharmWithChannelResults).Results = []params.ResolveCharmWithChannelResult{{
+				URL:            requested.Reference,
+				Origin:         requested.Origin,
+				SupportedBases: []params.Base{{Name: "ubuntu", Channel: "22.04/stable"}},
+			}}
+			return nil
+		})
+	s.mockConnection.EXPECT().APICall(gomock.Any(), "Charms", 7, "", "AddCharm", gomock.Any(), gomock.Any()).
+		DoAndReturn(func(ctx context.Context, objType string, version int, id, request string, args, response any) error {
+			response.(*params.CharmOriginResult).Origin = args.(params.AddCharmWithOrigin).Origin
+			return nil
+		})
+	s.mockConnection.EXPECT().APICall(gomock.Any(), "Charms", 7, "", "CharmInfo", gomock.Any(), gomock.Any()).
+		DoAndReturn(func(ctx context.Context, objType string, version int, id, request string, args, response any) error {
+			response.(*params.Charm).Meta = &params.CharmMeta{Name: "test-charm", MinJujuVersion: "3.6.0"}
+			return nil
+		})
+	// The charm changes, so Juju applies the directives passed to SetCharm
+	// and UpdateApplicationStorage is not needed.
+	s.mockApplicationClient.EXPECT().SetCharm(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(ctx context.Context, cfg apiapplication.SetCharmConfig) error {
+			s.Assert().Equal("ch:amd64/test-charm-94", cfg.CharmID.URL)
+			s.Assert().Equal(directives, cfg.StorageDirectives)
+			return nil
+		})
+
+	revision := 94
+	err = client.UpdateCharmAndResources(s.T().Context(), &UpdateApplicationInput{
+		AppName:           "testapplication",
+		Revision:          &revision,
+		StorageDirectives: directives,
+	}, s.mockApplicationClient, apicharms.NewClient(s.mockConnection), s.mockResourceAPIClient)
+	s.Require().NoError(err)
+}
+
+func (s *ApplicationSuite) TestUpdateCharmAndResourcesStorageDirectivesNotSupported() {
+	directives := map[string]jujustorage.Directive{
+		"data": {Pool: "lxd", Size: 1024, Count: 1},
+	}
+	curURL, err := charm.ParseURL("ch:amd64/test-charm-93")
+	s.Require().NoError(err)
+	curOrigin := apicharm.Origin{Source: "charm-hub", Type: "charm"}
+
+	tests := []struct {
+		name          string
+		setupMocks    func()
+		expectedError string
+	}{{
+		// Juju before 3.6.10.
+		name: "facade too old",
+		setupMocks: func() {
+			s.mockApplicationClient.EXPECT().BestAPIVersion().Return(21)
+		},
+		expectedError: "requires Juju 3.6.10 or later",
+	}, {
+		// Juju 4 registers the facade method without implementing it.
+		name: "not implemented",
+		setupMocks: func() {
+			s.mockApplicationClient.EXPECT().BestAPIVersion().Return(22)
+			s.mockApplicationClient.EXPECT().GetApplicationStorage("testapplication").Return(apiapplication.ApplicationStorageInfo{}, nil)
+			s.mockApplicationClient.EXPECT().UpdateApplicationStorage(gomock.Any()).Return(&params.Error{
+				Message: "UpdateApplicationStorage not implemented",
+				Code:    params.CodeNotImplemented,
+			})
+		},
+		expectedError: "does not implement it yet",
+	}}
+	for _, test := range tests {
+		s.Run(test.name, func() {
+			defer s.setupMocks(s.T()).Finish()
+			client := s.getApplicationsClient()
+
+			s.mockApplicationClient.EXPECT().GetCharmURLOrigin(gomock.Any(), "testapplication").Return(curURL, curOrigin, nil)
+			test.setupMocks()
+
+			err := client.UpdateCharmAndResources(s.T().Context(), &UpdateApplicationInput{
+				AppName:           "testapplication",
+				Resources:         CharmResources{},
+				StorageDirectives: directives,
+			}, s.mockApplicationClient, nil, s.mockResourceAPIClient)
+			s.Require().ErrorIs(err, StorageDirectivesUpdateNotSupportedError)
+			s.Require().ErrorContains(err, test.expectedError)
+		})
+	}
+}
+
+func (s *ApplicationSuite) TestUpdateCharmAndResourcesStorageDirectivesGetError() {
+	defer s.setupMocks(s.T()).Finish()
+	client := s.getApplicationsClient()
+
+	curURL, err := charm.ParseURL("ch:amd64/test-charm-93")
+	s.Require().NoError(err)
+	s.mockApplicationClient.EXPECT().GetCharmURLOrigin(gomock.Any(), "testapplication").Return(curURL, apicharm.Origin{}, nil)
+	s.mockApplicationClient.EXPECT().BestAPIVersion().Return(22)
+	// Without the current directives, an update would reset those of other
+	// storage, so it must not be attempted.
+	s.mockApplicationClient.EXPECT().GetApplicationStorage("testapplication").Return(apiapplication.ApplicationStorageInfo{
+		Error: fmt.Errorf("boom"),
+	}, nil)
+
+	err = client.UpdateCharmAndResources(s.T().Context(), &UpdateApplicationInput{
+		AppName: "testapplication",
+		StorageDirectives: map[string]jujustorage.Directive{
+			"data": {Pool: "lxd", Size: 1024, Count: 1},
+		},
+	}, s.mockApplicationClient, nil, s.mockResourceAPIClient)
+	s.Require().ErrorContains(err, "boom")
 }
 
 func (s *ApplicationSuite) TestComputeCharmIDChannel() {

@@ -93,12 +93,14 @@ type ClientAPIClient interface {
 type ApplicationAPIClient interface {
 	AddUnits(ctx context.Context, args apiapplication.AddUnitsParams) ([]string, error)
 	ApplicationsInfo(ctx context.Context, applications []names.ApplicationTag) ([]params.ApplicationInfoResult, error)
+	BestAPIVersion() int
 	Deploy(ctx context.Context, args apiapplication.DeployArgs) error
 	DestroyUnits(ctx context.Context, in apiapplication.DestroyUnitsParams) ([]params.DestroyUnitResult, error)
 	DeployFromRepository(ctx context.Context, arg apiapplication.DeployFromRepositoryArg) (apiapplication.DeployInfo, []apiapplication.PendingResourceUpload, []error)
 	DestroyApplications(ctx context.Context, in apiapplication.DestroyApplicationsParams) ([]params.DestroyApplicationResult, error)
 	Expose(ctx context.Context, application string, exposedEndpoints map[string]params.ExposedEndpoint) error
 	Get(ctx context.Context, application string) (*params.ApplicationGetResults, error)
+	GetApplicationStorage(applicationName string) (apiapplication.ApplicationStorageInfo, error)
 	GetCharmURLOrigin(ctx context.Context, applicationName string) (*charm.URL, apicommoncharm.Origin, error)
 	GetConstraints(ctx context.Context, applications ...string) ([]constraints.Value, error)
 	MergeBindings(ctx context.Context, req params.ApplicationMergeBindingsArgs) error
@@ -108,6 +110,7 @@ type ApplicationAPIClient interface {
 	UnsetApplicationConfig(ctx context.Context, application string, keys []string) error
 	SetConstraints(ctx context.Context, application string, constraints constraints.Value) error
 	Unexpose(ctx context.Context, application string, endpoints []string) error
+	UpdateApplicationStorage(applicationStorageUpdate apiapplication.ApplicationStorageUpdate) error
 }
 
 // ModelConfigAPIClient defines the subset of model config API methods used by the provider.
