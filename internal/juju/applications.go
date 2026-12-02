@@ -318,7 +318,10 @@ type CreateApplicationResponse struct {
 type ReadApplicationInput struct {
 	ModelUUID string
 	AppName   string
-	// TrackedBindingEndpoints includes "" if the application default is tracked.
+	// TrackedBindingEndpoints lists the bindings already in Terraform state.
+	// Refresh retains these bindings even when their live space matches the default.
+	// The key "" stands for the application-wide default, which Terraform
+	// configures with a binding that omits `endpoint`.
 	TrackedBindingEndpoints map[string]struct{}
 }
 
@@ -1616,6 +1619,8 @@ func addPendingResources(ctx context.Context, appName string, charmResourcesToAd
 }
 
 func filterEndpointBindings(liveBindings map[string]string, modelDefaultSpace string, trackedEndpoints map[string]struct{}) map[string]string {
+	// Juju uses the empty endpoint name for the application-wide default.
+	// Its space is compared to the model default, not to other endpoints.
 	appDefaultSpace := liveBindings[""]
 	if appDefaultSpace == "" {
 		appDefaultSpace = modelDefaultSpace

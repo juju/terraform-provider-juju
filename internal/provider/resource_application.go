@@ -321,7 +321,7 @@ func (r *applicationResource) Schema(ctx context.Context, _ resource.SchemaReque
 				},
 			},
 			EndpointBindingsKey: schema.SetNestedAttribute{
-				Description: "Configure endpoint bindings. Refresh retains explicitly configured bindings even if they match the default space.",
+				Description: "Configure endpoint bindings.",
 				Optional:    true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
