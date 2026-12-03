@@ -13,7 +13,7 @@ myst:
 (add-a-cloud)=
 ## Add a cloud
 
-To add a cloud to the controller that your Terraform plan is connected to, in your Terraform plan add a resource of the type that matches the cloud: `juju_cloud` for a machine cloud, `juju_kubernetes_cloud` for a Kubernetes cloud.
+Use `juju_cloud` for a machine cloud or `juju_kubernetes_cloud` for a Kubernetes cloud. The examples below assume that the provider connects directly to a Juju controller. If the provider connects to JAAS, see {ref}`Add a cloud through JAAS <add-a-cloud-through-jaas>` for the settings to add before applying your configuration.
 
 (add-a-machine-cloud)=
 ### Add a machine cloud
@@ -74,6 +74,14 @@ resource "juju_model" "my-model" {
 ```
 
 > See more: [`juju_kubernetes_cloud`](../reference/terraform-provider/resources/kubernetes_cloud)
+
+(add-a-cloud-through-jaas)=
+### Add a cloud through JAAS
+
+After choosing a resource for your cloud type, set the placement fields for that resource:
+
+- **Machine cloud:** With provider version 2.3.0 or later, set `target_controller` on `juju_cloud` to the name of the Juju controller registered with JAAS. Omit `target_controller` when the provider connects directly to a Juju controller.
+- **Kubernetes cloud:** Set `parent_cloud_name` and `parent_cloud_region` on `juju_kubernetes_cloud` to the cloud and region in JAAS that host your cluster. Use those fields instead of `target_controller`.
 
 (update-a-cloud)=
 ## Update a cloud
