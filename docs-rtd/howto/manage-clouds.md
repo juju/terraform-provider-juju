@@ -18,7 +18,7 @@ Use `juju_cloud` for a machine cloud or `juju_kubernetes_cloud` for a Kubernetes
 (add-a-machine-cloud)=
 ### Add a machine cloud
 
-To add a machine cloud, declare a `juju_cloud` resource. If the provider connects through JAAS, use provider version 2.3.0 or later and set `target_controller` to the name of the Juju controller registered with JAAS. Omit `target_controller` for a direct Juju connection.
+To add a machine cloud to a Juju controller, declare a `juju_cloud` resource. If the provider connects through JAAS, use provider version 2.3.0 or later and set `target_controller` to the name of the Juju controller registered with JAAS. Omit `target_controller` for a direct Juju connection.
 
 This example adds an OpenStack cloud through a direct Juju connection:
 
