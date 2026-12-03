@@ -93,14 +93,14 @@ resource "juju_cloud" "this" {
 }
 ```
 
-A change to some arguments makes Terraform destroy the cloud and create a new one instead: `name` on either resource, and, on a `juju_cloud` resource, `target_controller` and removing an `identity_endpoint` or `storage_endpoint` that was set. Terraform removes the old cloud first, so such a change fails while any model uses the cloud (see {ref}`remove-a-cloud`).
+Terraform replaces the cloud if you change `name` on either resource or `target_controller` on a `juju_cloud` resource. Removing an `identity_endpoint` or `storage_endpoint` that was set on a `juju_cloud` also triggers replacement. By default, Terraform deletes the old cloud before creating its replacement. Check the {ref}`removal prerequisites <remove-a-cloud>` before applying a plan that replaces a cloud.
 
 (remove-a-cloud)=
 ## Remove a cloud
 
 To remove a cloud from the controller that your Terraform plan is connected to, in your Terraform plan delete the cloud's `juju_cloud` or `juju_kubernetes_cloud` resource, then apply the plan. The provider removes the cloud from the controller.
 
-Juju refuses to remove a cloud that any model uses, including the controller's own model, and the provider reports the controller's error. Remove those models first. If they are in the same plan and refer to the cloud, as the `cloud` block of the model in the Kubernetes example above does, Terraform removes them before the cloud.
+Juju refuses to remove a cloud that any model uses, including the controller's own model, and the provider reports the controller's error. Remove those models first. If one plan removes both a model and its cloud, Terraform removes the model first when its resource refers to the cloud, as in the Kubernetes example above.
 
 (manage-access-to-a-cloud)=
 ## Manage access to a cloud
