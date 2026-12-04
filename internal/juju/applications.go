@@ -13,6 +13,7 @@ import (
 	"context"
 	stderrors "errors"
 	"fmt"
+	"maps"
 	"math"
 	"reflect"
 	"slices"
@@ -66,6 +67,29 @@ func NewStorageNotFoundError(applicationName string) error {
 
 // StorageNotFoundError is an error that indicates that the storage was not found.
 var StorageNotFoundError = jujuerrors.ConstError("storage-not-found")
+
+// applicationStorageFacadeVersion is the first version of the Application
+// facade that offers GetApplicationStorage and UpdateApplicationStorage. It
+// was introduced in Juju 3.6.10.
+const applicationStorageFacadeVersion = 22
+
+// StorageDirectivesUpdateNotSupportedError is an error that indicates that
+// the controller cannot update the storage directives of a deployed
+// application.
+var StorageDirectivesUpdateNotSupportedError = jujuerrors.ConstError("storage-directives-update-not-supported")
+
+// newStorageDirectivesUpdateNotSupportedError returns a new error indicating
+// that the controller cannot update the storage directives of the application
+// for the given reason.
+func newStorageDirectivesUpdateNotSupportedError(applicationName, reason string) error {
+	return jujuerrors.WithType(
+		jujuerrors.Errorf(
+			"cannot update storage directives of application %q without refreshing its charm: %s",
+			applicationName, reason,
+		),
+		StorageDirectivesUpdateNotSupportedError,
+	)
+}
 
 // RetryReadError is an error that indicates that a read operation
 // should be retried. This is used to handle transient errors
@@ -1292,14 +1316,19 @@ func (c applicationsClient) UpdateCharmAndResources(
 	charmsAPIClient *apicharms.Client,
 	resourcesAPIClient ResourceAPIClient,
 ) error {
-	// If the input has no revision, channel, or base, and has resources, we can skip
-	// the charm and resources update.
-	if input.Revision == nil && input.Channel == "" && input.Base == "" && len(input.Resources) == 0 {
+	// If the input has no revision, channel, or base, and no resources or
+	// storage directives to update, we can skip the charm and resources update.
+	if input.Revision == nil && input.Channel == "" && input.Base == "" &&
+		len(input.Resources) == 0 && len(input.StorageDirectives) == 0 {
 		return nil
 	}
 	var err error
 	var updateCharm bool
 	var charmID apiapplication.CharmID
+	// currentCharmURL is the URL of the charm the application runs before
+	// this update. It is only needed when there are storage directives to
+	// update, to tell whether the charm is actually changing.
+	var currentCharmURL string
 	// Use the revision and channel info to create the
 	// corresponding SetCharm info.
 	//
@@ -1308,6 +1337,13 @@ func (c applicationsClient) UpdateCharmAndResources(
 	// can be changed from one revision to another. So "Revision-Config"
 	// ordering will help to prevent issues with the configuration parsing.
 	if input.Revision != nil || input.Channel != "" || input.Base != "" {
+		if len(input.StorageDirectives) > 0 {
+			url, _, err := applicationAPIClient.GetCharmURLOrigin(ctx, input.AppName)
+			if err != nil {
+				return err
+			}
+			currentCharmURL = url.String()
+		}
 		charmID, err = c.computeCharmID(ctx, input, applicationAPIClient, charmsAPIClient)
 		if err != nil {
 			return err
@@ -1323,6 +1359,18 @@ func (c applicationsClient) UpdateCharmAndResources(
 		}
 		charmID.URL = url.String()
 		charmID.Origin = origin
+		currentCharmURL = charmID.URL
+	}
+
+	// Juju applies the storage directives passed to SetCharm only when the
+	// charm itself changes. When it does not, they are applied separately,
+	// and first, so that an unsupported controller is reported before
+	// anything is modified.
+	if len(input.StorageDirectives) > 0 && charmID.URL == currentCharmURL {
+		err = c.updateApplicationStorage(input.AppName, input.StorageDirectives, applicationAPIClient)
+		if err != nil {
+			return err
+		}
 	}
 
 	// Fetch latest resources and update them if the charm is being refreshed
@@ -1349,6 +1397,59 @@ func (c applicationsClient) UpdateCharmAndResources(
 		if err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// updateApplicationStorage sets the given storage directives on a deployed
+// application, without refreshing its charm. The directives apply to new units:
+// storage already attached to existing units is not changed.
+//
+// The given directives are merged into the current ones before they are sent,
+// because Juju 3.6.10 to 3.6.21 replaces all the storage directives of the
+// application with the ones in the request: any directive omitted from the
+// request is reset to its charm default. From Juju 3.6.22 the controller
+// merges the request into the current directives itself, which makes the
+// merge done here redundant, but harmless.
+//
+// For example, take an application deployed with the directives pgdata=10G
+// and logs=5G, to which the directive archive=1G is added. Sending only
+// archive=1G to Juju 3.6.10 to 3.6.21 would reset pgdata and logs to the
+// charm defaults, so units added afterwards would no longer get 10G and 5G
+// of storage. Sending pgdata=10G, logs=5G and archive=1G preserves them.
+func (c applicationsClient) updateApplicationStorage(
+	appName string,
+	directives map[string]jujustorage.Directive,
+	applicationAPIClient ApplicationAPIClient,
+) error {
+	if applicationAPIClient.BestAPIVersion() < applicationStorageFacadeVersion {
+		return newStorageDirectivesUpdateNotSupportedError(appName, "it requires Juju 3.6.10 or later")
+	}
+
+	current, err := applicationAPIClient.GetApplicationStorage(appName)
+	if err != nil {
+		return jujuerrors.Annotatef(err, "getting storage directives of application %q", appName)
+	}
+	if current.Error != nil {
+		return jujuerrors.Annotatef(current.Error, "getting storage directives of application %q", appName)
+	}
+
+	merged := make(map[string]jujustorage.Directive, len(current.StorageConstraints)+len(directives))
+	maps.Copy(merged, current.StorageConstraints)
+	maps.Copy(merged, directives)
+
+	err = applicationAPIClient.UpdateApplicationStorage(apiapplication.ApplicationStorageUpdate{
+		ApplicationTag:     names.NewApplicationTag(appName),
+		StorageConstraints: merged,
+	})
+	if params.IsCodeNotImplemented(err) {
+		// Juju 4 registers the facade method, but does not implement it yet.
+		// TODO: remove this check once Juju 4 implements
+		// UpdateApplicationStorage.
+		return newStorageDirectivesUpdateNotSupportedError(appName, "this Juju version does not implement it yet")
+	}
+	if err != nil {
+		return jujuerrors.Annotatef(err, "updating storage directives of application %q", appName)
 	}
 	return nil
 }

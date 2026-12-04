@@ -918,6 +918,44 @@ func (c *MockApplicationAPIClientApplicationsInfoCall) DoAndReturn(f func(contex
 	return c
 }
 
+// BestAPIVersion mocks base method.
+func (m *MockApplicationAPIClient) BestAPIVersion() int {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BestAPIVersion")
+	ret0, _ := ret[0].(int)
+	return ret0
+}
+
+// BestAPIVersion indicates an expected call of BestAPIVersion.
+func (mr *MockApplicationAPIClientMockRecorder) BestAPIVersion() *MockApplicationAPIClientBestAPIVersionCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BestAPIVersion", reflect.TypeOf((*MockApplicationAPIClient)(nil).BestAPIVersion))
+	return &MockApplicationAPIClientBestAPIVersionCall{Call: call}
+}
+
+// MockApplicationAPIClientBestAPIVersionCall wrap *gomock.Call
+type MockApplicationAPIClientBestAPIVersionCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockApplicationAPIClientBestAPIVersionCall) Return(arg0 int) *MockApplicationAPIClientBestAPIVersionCall {
+	c.Call = c.Call.Return(arg0)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockApplicationAPIClientBestAPIVersionCall) Do(f func() int) *MockApplicationAPIClientBestAPIVersionCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockApplicationAPIClientBestAPIVersionCall) DoAndReturn(f func() int) *MockApplicationAPIClientBestAPIVersionCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
 // Deploy mocks base method.
 func (m *MockApplicationAPIClient) Deploy(ctx context.Context, args application.DeployArgs) error {
 	m.ctrl.T.Helper()
@@ -1147,6 +1185,45 @@ func (c *MockApplicationAPIClientGetCall) Do(f func(context.Context, string) (*p
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
 func (c *MockApplicationAPIClientGetCall) DoAndReturn(f func(context.Context, string) (*params0.ApplicationGetResults, error)) *MockApplicationAPIClientGetCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// GetApplicationStorage mocks base method.
+func (m *MockApplicationAPIClient) GetApplicationStorage(applicationName string) (application.ApplicationStorageInfo, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetApplicationStorage", applicationName)
+	ret0, _ := ret[0].(application.ApplicationStorageInfo)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetApplicationStorage indicates an expected call of GetApplicationStorage.
+func (mr *MockApplicationAPIClientMockRecorder) GetApplicationStorage(applicationName any) *MockApplicationAPIClientGetApplicationStorageCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetApplicationStorage", reflect.TypeOf((*MockApplicationAPIClient)(nil).GetApplicationStorage), applicationName)
+	return &MockApplicationAPIClientGetApplicationStorageCall{Call: call}
+}
+
+// MockApplicationAPIClientGetApplicationStorageCall wrap *gomock.Call
+type MockApplicationAPIClientGetApplicationStorageCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockApplicationAPIClientGetApplicationStorageCall) Return(arg0 application.ApplicationStorageInfo, arg1 error) *MockApplicationAPIClientGetApplicationStorageCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockApplicationAPIClientGetApplicationStorageCall) Do(f func(string) (application.ApplicationStorageInfo, error)) *MockApplicationAPIClientGetApplicationStorageCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockApplicationAPIClientGetApplicationStorageCall) DoAndReturn(f func(string) (application.ApplicationStorageInfo, error)) *MockApplicationAPIClientGetApplicationStorageCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
@@ -1498,6 +1575,44 @@ func (c *MockApplicationAPIClientUnsetApplicationConfigCall) Do(f func(context.C
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
 func (c *MockApplicationAPIClientUnsetApplicationConfigCall) DoAndReturn(f func(context.Context, string, []string) error) *MockApplicationAPIClientUnsetApplicationConfigCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// UpdateApplicationStorage mocks base method.
+func (m *MockApplicationAPIClient) UpdateApplicationStorage(applicationStorageUpdate application.ApplicationStorageUpdate) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateApplicationStorage", applicationStorageUpdate)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateApplicationStorage indicates an expected call of UpdateApplicationStorage.
+func (mr *MockApplicationAPIClientMockRecorder) UpdateApplicationStorage(applicationStorageUpdate any) *MockApplicationAPIClientUpdateApplicationStorageCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateApplicationStorage", reflect.TypeOf((*MockApplicationAPIClient)(nil).UpdateApplicationStorage), applicationStorageUpdate)
+	return &MockApplicationAPIClientUpdateApplicationStorageCall{Call: call}
+}
+
+// MockApplicationAPIClientUpdateApplicationStorageCall wrap *gomock.Call
+type MockApplicationAPIClientUpdateApplicationStorageCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockApplicationAPIClientUpdateApplicationStorageCall) Return(arg0 error) *MockApplicationAPIClientUpdateApplicationStorageCall {
+	c.Call = c.Call.Return(arg0)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockApplicationAPIClientUpdateApplicationStorageCall) Do(f func(application.ApplicationStorageUpdate) error) *MockApplicationAPIClientUpdateApplicationStorageCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockApplicationAPIClientUpdateApplicationStorageCall) DoAndReturn(f func(application.ApplicationStorageUpdate) error) *MockApplicationAPIClientUpdateApplicationStorageCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
