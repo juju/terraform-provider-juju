@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -21,6 +22,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
+	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	apiapplication "github.com/juju/juju/api/client/application"
 	apiclient "github.com/juju/juju/api/client/client"
 	"github.com/juju/juju/api/client/resources"
@@ -1304,6 +1306,232 @@ func TestAcc_CustomResourcesFromPrivateRegistry(t *testing.T) {
 	})
 }
 
+// TestAcc_CustomResourcesFromPrivateRegistryWriteOnly mirrors
+// TestAcc_CustomResourcesFromPrivateRegistry using the write-only
+// registry_credentials_wo attribute. The credentials must reach Juju (image
+// pull secret created) while never being stored in Terraform state.
+func TestAcc_CustomResourcesFromPrivateRegistryWriteOnly(t *testing.T) {
+	ctx := t.Context()
+
+	if testingCloud != MicroK8sTesting {
+		t.Skip(t.Name() + " only runs with Microk8s")
+	}
+	modelName := acctest.RandomWithPrefix("tf-test-custom-resource-file")
+	appName := "test-app"
+	appResourceFullName := "juju_application." + appName
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheckWithK8s(t) },
+		ProtoV6ProviderFactories: frameworkProviderFactories,
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			tfversion.SkipBelow(version.Must(version.NewVersion("1.11.0"))),
+		},
+		Steps: []resource.TestStep{
+			{
+				// A custom resource from a private registry, with write-only
+				// credentials.
+				Config: testAccResourceApplicationFromPrivateRegistryWO(modelName, appName, "user", "pass", 1, "ghcr.io/canonical/test:dfb5e3fa84d9476c492c8693d7b2417c0de8742f", false),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckApplicationResource(ctx, appResourceFullName, charmResourceChecks{
+						fingerprintJuju3: "1b94afe549b44328f2350ae24633b31265a01e466cf0469faa798acb9c637bea30c3c711f25937795eff34d2f920e074",
+						fingerprintJuju4: "2f4df0e226b8e3599dc0e7cae663046fb113e155e72f25325d02c9671f9eb9fd61ddb75c2958cef850745b94431d44b8",
+						origin:           "upload",
+						revision:         "0",
+					}),
+					// Verify that Juju created an image pull secret in the
+					// model's k8s namespace with the correct credentials.
+					testAccCheckImagePullSecretCreated(ctx, appResourceFullName, modelName, "coredns", "user", "pass"),
+					// The write-only credentials must never be stored in state.
+					resource.TestCheckNoResourceAttr(appResourceFullName, "registry_credentials_wo"),
+					resource.TestCheckNoResourceAttr(appResourceFullName, "registry_credentials.%"),
+					resource.TestCheckResourceAttr(appResourceFullName, "registry_credentials_wo_version", "1"),
+				),
+			},
+			{
+				// Unchanged credentials and version: no perpetual diff.
+				Config:   testAccResourceApplicationFromPrivateRegistryWO(modelName, appName, "user", "pass", 1, "ghcr.io/canonical/test:dfb5e3fa84d9476c492c8693d7b2417c0de8742f", false),
+				PlanOnly: true,
+			},
+			{
+				// Bumping registry_credentials_wo_version re-sends the
+				// credentials to Juju.
+				Config: testAccResourceApplicationFromPrivateRegistryWO(modelName, appName, "user2", "pass2", 2, "ghcr.io/canonical/test:dfb5e3fa84d9476c492c8693d7b2417c0de8742f", false),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(appResourceFullName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckApplicationResource(ctx, appResourceFullName, charmResourceChecks{
+						fingerprintJuju3: "953991156cf1e0a601f52b2b2b16c7042ad13bf765655c024f384385306404b7eb30bf72bdfcfda3c570b076b3aa96dc",
+						fingerprintJuju4: "33d64f169e84ad1ba0f8ebcb6f5e8c1a135b85a9115b3f5c9f664b013b8facb46dfe0493402d4865e4eebc2843fbca15",
+						origin:           "upload",
+						revision:         "0",
+					}),
+					// Verify the secret was updated with the new credentials.
+					testAccCheckImagePullSecretCreated(ctx, appResourceFullName, modelName, "coredns", "user2", "pass2"),
+					resource.TestCheckResourceAttr(appResourceFullName, "registry_credentials_wo_version", "2"),
+				),
+			},
+			{
+				// Changing the credentials (here: to empty strings) without
+				// bumping the version is invisible to Terraform: write-only
+				// values cannot be diffed, so the plan must be empty.
+				Config:   testAccResourceApplicationFromPrivateRegistryWO(modelName, appName, "", "", 2, "ghcr.io/canonical/test:dfb5e3fa84d9476c492c8693d7b2417c0de8742f", false),
+				PlanOnly: true,
+			},
+			{
+				// An unrelated trust update must not replace existing image
+				// credentials with the empty write-only values from config.
+				Config: testAccResourceApplicationFromPrivateRegistryWO(modelName, appName, "", "", 2, "ghcr.io/canonical/test:dfb5e3fa84d9476c492c8693d7b2417c0de8742f", true),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(appResourceFullName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckApplicationResource(ctx, appResourceFullName, charmResourceChecks{
+						fingerprintJuju3: "953991156cf1e0a601f52b2b2b16c7042ad13bf765655c024f384385306404b7eb30bf72bdfcfda3c570b076b3aa96dc",
+						fingerprintJuju4: "33d64f169e84ad1ba0f8ebcb6f5e8c1a135b85a9115b3f5c9f664b013b8facb46dfe0493402d4865e4eebc2843fbca15",
+						origin:           "upload",
+						revision:         "0",
+					}),
+					testAccCheckImagePullSecretCreated(ctx, appResourceFullName, modelName, "coredns", "user2", "pass2"),
+					resource.TestCheckResourceAttr(appResourceFullName, "trust", "true"),
+					resource.TestCheckResourceAttr(appResourceFullName, "registry_credentials_wo_version", "2"),
+					resource.TestCheckNoResourceAttr(appResourceFullName, "registry_credentials_wo"),
+				),
+			},
+			{
+				// A version bump must explicitly clear authentication even
+				// though both synthetic resource maps have empty credentials.
+				Config: testAccResourceApplicationFromPrivateRegistryWO(modelName, appName, "", "", 3, "ghcr.io/canonical/test:dfb5e3fa84d9476c492c8693d7b2417c0de8742f", true),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckApplicationResource(ctx, appResourceFullName, charmResourceChecks{
+						fingerprintJuju3: "591c30e2a2730c206d65771cfa2302c90a2c90b0860207d82f041d24b7c16409e35465d2be987c4bf562734b9e62f248",
+						fingerprintJuju4: "fc15a3374f0051849b218544ad39e3c6b6446d7ac411a9843c0f0f7102587219c1716dd4a217fbba1519b182e89cfda9",
+						origin:           "upload",
+						revision:         "0",
+					}),
+					resource.TestCheckResourceAttr(appResourceFullName, "registry_credentials_wo_version", "3"),
+				),
+			},
+			{
+				// Restore authentication before testing removal of the
+				// write-only attributes.
+				Config: testAccResourceApplicationFromPrivateRegistryWO(modelName, appName, "user2", "pass2", 4, "ghcr.io/canonical/test:dfb5e3fa84d9476c492c8693d7b2417c0de8742f", true),
+				Check:  testAccCheckImagePullSecretCreated(ctx, appResourceFullName, modelName, "coredns", "user2", "pass2"),
+			},
+			{
+				// Removed write-only registry credentials.
+				Config: testAccResourceApplicationFromPrivateRegistryWO(modelName, appName, "", "", 0, "ghcr.io/canonical/test:dfb5e3fa84d9476c492c8693d7b2417c0de8742f", true),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(appResourceFullName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckApplicationResource(ctx, appResourceFullName, charmResourceChecks{
+						fingerprintJuju3: "591c30e2a2730c206d65771cfa2302c90a2c90b0860207d82f041d24b7c16409e35465d2be987c4bf562734b9e62f248",
+						fingerprintJuju4: "fc15a3374f0051849b218544ad39e3c6b6446d7ac411a9843c0f0f7102587219c1716dd4a217fbba1519b182e89cfda9",
+						origin:           "upload",
+						revision:         "0",
+					}),
+					resource.TestCheckNoResourceAttr(appResourceFullName, "registry_credentials_wo_version"),
+				),
+			},
+		},
+	})
+}
+
+func TestAcc_ResourceApplication_MigrateRegistryCredentialsToWriteOnlyAndBack(t *testing.T) {
+	ctx := t.Context()
+
+	if testingCloud != MicroK8sTesting {
+		t.Skip(t.Name() + " only runs with Microk8s")
+	}
+	modelName := acctest.RandomWithPrefix("tf-test-registry-credentials-migration")
+	appName := "test-app"
+	appResourceFullName := "juju_application." + appName
+	image := "ghcr.io/canonical/test:dfb5e3fa84d9476c492c8693d7b2417c0de8742f"
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheckWithK8s(t) },
+		ProtoV6ProviderFactories: frameworkProviderFactories,
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			tfversion.SkipBelow(version.Must(version.NewVersion("1.11.0"))),
+		},
+		Steps: []resource.TestStep{
+			{
+				// Create with regular credentials, which are persisted in state.
+				Config: testAccResourceApplicationFromPrivateRegistry(modelName, appName, "user", "pass", image),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckImagePullSecretCreated(ctx, appResourceFullName, modelName, "coredns", "user", "pass"),
+					resource.TestCheckResourceAttr(appResourceFullName, "registry_credentials.%", "1"),
+					resource.TestCheckNoResourceAttr(appResourceFullName, "registry_credentials_wo"),
+					resource.TestCheckNoResourceAttr(appResourceFullName, "registry_credentials_wo_version"),
+				),
+			},
+			{
+				// Migrate to write-only credentials. The credentials must reach
+				// Juju while both credential attributes remain absent from state.
+				Config: testAccResourceApplicationFromPrivateRegistryWO(modelName, appName, "user2", "pass2", 1, image, false),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckImagePullSecretCreated(ctx, appResourceFullName, modelName, "coredns", "user2", "pass2"),
+					resource.TestCheckNoResourceAttr(appResourceFullName, "registry_credentials.%"),
+					resource.TestCheckNoResourceAttr(appResourceFullName, "registry_credentials_wo"),
+					resource.TestCheckResourceAttr(appResourceFullName, "registry_credentials_wo_version", "1"),
+				),
+			},
+			{
+				// Migrate back to regular credentials.
+				Config: testAccResourceApplicationFromPrivateRegistry(modelName, appName, "user3", "pass3", image),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckImagePullSecretCreated(ctx, appResourceFullName, modelName, "coredns", "user3", "pass3"),
+					resource.TestCheckResourceAttr(appResourceFullName, "registry_credentials.%", "1"),
+					resource.TestCheckNoResourceAttr(appResourceFullName, "registry_credentials_wo"),
+					resource.TestCheckNoResourceAttr(appResourceFullName, "registry_credentials_wo_version"),
+				),
+			},
+		},
+	})
+}
+
+// TestAcc_ResourceApplication_WriteOnlyRegistryCredentialsValidation asserts
+// the config validators on the registry credential attributes.
+func TestAcc_ResourceApplication_WriteOnlyRegistryCredentialsValidation(t *testing.T) {
+	modelName := acctest.RandomWithPrefix("tf-test-wo-registry-validation")
+	appName := "test-app"
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: frameworkProviderFactories,
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			tfversion.SkipBelow(version.Must(version.NewVersion("1.11.0"))),
+		},
+		Steps: []resource.TestStep{
+			{
+				// Both registry_credentials and registry_credentials_wo set ->
+				// Conflicting violation.
+				Config:      testAccResourceApplicationBothRegistryCredentials(modelName, appName),
+				ExpectError: regexp.MustCompile(`(?s)These attributes cannot be configured together:\s*\[registry_credentials,registry_credentials_wo\]`),
+			},
+			{
+				// registry_credentials_wo without
+				// registry_credentials_wo_version -> RequiredTogether violation.
+				Config:      testAccResourceApplicationWORegistryCredentialsNoVersion(modelName, appName),
+				ExpectError: regexp.MustCompile(`(?s)These attributes must be configured together:\s*\[registry_credentials_wo,registry_credentials_wo_version\]`),
+			},
+			{
+				// registry_credentials with registry_credentials_wo_version but
+				// no registry_credentials_wo -> RequiredTogether violation.
+				Config:      testAccResourceApplicationRegistryCredentialsWithWOVersion(modelName, appName),
+				ExpectError: regexp.MustCompile(`(?s)These attributes must be configured together:\s*\[registry_credentials_wo,registry_credentials_wo_version\]`),
+			},
+		},
+	})
+}
+
 type charmResourceChecks struct {
 	// fingerprintJuju3 is a SHA384 fingerprint of the resource as computed by Juju 3.
 	// Juju 3 and Juju 4 compute fingerprints differently for container image resources
@@ -1956,6 +2184,195 @@ func TestAcc_ResourceApplication_StorageK8s(t *testing.T) {
 	})
 }
 
+// TestAcc_ResourceApplication_UpdateStorageDirectives tests that adding a
+// new storage directive to an existing application is applied via the update
+// path. The only change in the plan is the new storage directive, so the
+// update reaches Juju with no charm and no resource changes and must still
+// be applied, without upgrading the pinned charm revision.
+func TestAcc_ResourceApplication_UpdateStorageDirectives(t *testing.T) {
+	// Juju 4 does not yet implement updating the storage directives of a
+	// deployed application.
+	SkipAgainstJuju4(t)
+
+	if testingCloud != LXDCloudTesting {
+		t.Skip(t.Name() + " only runs with LXD")
+	}
+	modelName := acctest.RandomWithPrefix("tf-test-application-storage")
+	appName := "test-app-storage"
+
+	charm := testStorageUpdateCharm{
+		Name:     "juju-qa-dummy-storage",
+		Channel:  "latest/stable",
+		Base:     "ubuntu@24.04",
+		Revision: 1,
+	}
+	// The charm's "single-fs" storage is optional (0-1 instances) and
+	// defaults to a size of 10M, so the unit deployed in the first step has
+	// no storage attached, and a 20M directive can be told apart from the
+	// charm default.
+	storageConstraints := map[string]string{"label": "single-fs", "size": "20M"}
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: frameworkProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccResourceApplicationStorageUpdate(modelName, appName, charm, true, nil),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrPair("juju_model."+modelName, "uuid", "juju_application."+appName, "model_uuid"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage_directives.#", "0"),
+				),
+			},
+			{
+				// Adding the storage directive is the only change in the
+				// plan: no charm, resource or config updates.
+				Config: testAccResourceApplicationStorageUpdate(modelName, appName, charm, true, storageConstraints),
+				// The application must be updated in place, not replaced.
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("juju_application."+appName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage_directives.single-fs", "20M"),
+					// The directive must have reached Juju, where it applies to
+					// units added from now on. The unit deployed in the first
+					// step is not given the storage.
+					testCheckApplicationStorageDirective("juju_application."+appName, appName, "single-fs", 20),
+					// The pinned charm revision must be left untouched.
+					resource.TestCheckResourceAttr("juju_application."+appName, "charm.0.revision", "1"),
+				),
+			},
+		},
+	})
+}
+
+// TestAcc_ResourceApplication_UpdateStorageDirectivesUnpinnedRevision tests
+// that adding a storage directive to an application whose charm revision is
+// not pinned does not refresh the charm. The application is deployed pinned
+// to a revision older than the latest one in its channel. The pin is then
+// removed in the same step that adds the storage directive: if that update
+// resolved the charm against the channel, the revision would move to the
+// latest one.
+func TestAcc_ResourceApplication_UpdateStorageDirectivesUnpinnedRevision(t *testing.T) {
+	// Juju 4 does not yet implement updating the storage directives of a
+	// deployed application.
+	SkipAgainstJuju4(t)
+
+	if testingCloud != MicroK8sTesting {
+		t.Skip(t.Name() + " only runs with Microk8s")
+	}
+	modelName := acctest.RandomWithPrefix("tf-test-application-storage")
+	appName := "test-app-storage"
+
+	// Revision 259 is the one in latest/stable, and is older than the latest
+	// revision in latest/edge.
+	charm := testStorageUpdateCharm{
+		Name:     "zinc-k8s",
+		Channel:  "latest/edge",
+		Base:     "ubuntu@24.04",
+		Revision: 259,
+	}
+	storageConstraints := map[string]string{"label": "data", "size": "2G"}
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: frameworkProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccResourceApplicationStorageUpdate(modelName, appName, charm, true, nil),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage_directives.#", "0"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "charm.0.revision", "259"),
+				),
+			},
+			{
+				// The revision is no longer in the config, so it is planned
+				// with its value from the state, and the storage directive
+				// is the only change in the plan.
+				Config: testAccResourceApplicationStorageUpdate(modelName, appName, charm, false, storageConstraints),
+				// The application must be updated in place, not replaced.
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("juju_application."+appName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage_directives.data", "2G"),
+					testCheckApplicationStorageDirective("juju_application."+appName, appName, "data", 2048),
+					// The charm must not have been refreshed to the latest
+					// revision in the channel.
+					resource.TestCheckResourceAttr("juju_application."+appName, "charm.0.revision", "259"),
+				),
+			},
+		},
+	})
+}
+
+// TestAcc_ResourceApplication_UpdateStorageDirectivesK8s is the MicroK8s
+// counterpart of TestAcc_ResourceApplication_UpdateStorageDirectives.
+func TestAcc_ResourceApplication_UpdateStorageDirectivesK8s(t *testing.T) {
+	// Juju 4 does not yet implement updating the storage directives of a
+	// deployed application.
+	SkipAgainstJuju4(t)
+
+	if testingCloud != MicroK8sTesting {
+		t.Skip(t.Name() + " only runs with Microk8s")
+	}
+	modelName := acctest.RandomWithPrefix("tf-test-application-storage")
+	appName := "test-app-storage"
+
+	charm := testStorageUpdateCharm{
+		Name:     "zinc-k8s",
+		Channel:  "latest/stable",
+		Base:     "ubuntu@24.04",
+		Revision: 259,
+	}
+	// The charm's "data" storage defaults to a size of 1G, so a 2G directive
+	// can be told apart from the charm default.
+	storageConstraints := map[string]string{"label": "data", "size": "2G"}
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: frameworkProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccResourceApplicationStorageUpdate(modelName, appName, charm, true, nil),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrPair("juju_model."+modelName, "uuid", "juju_application."+appName, "model_uuid"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage_directives.#", "0"),
+				),
+			},
+			{
+				Config: testAccResourceApplicationStorageUpdate(modelName, appName, charm, true, storageConstraints),
+				// The application must be updated in place, not replaced.
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("juju_application."+appName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage_directives.data", "2G"),
+					// The directive must have reached Juju, where it applies to
+					// units added from now on.
+					testCheckApplicationStorageDirective("juju_application."+appName, appName, "data", 2048),
+					// The "storage" attribute reports the storage attached to
+					// existing units. The unit deployed in the first step keeps
+					// the storage it was provisioned with, so its size does not
+					// follow the new directive and is not checked. Its pool is
+					// "kubernetes", which Juju falls back to for storage deployed
+					// without a directive.
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage.0.label", "data"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage.0.count", "1"),
+					resource.TestCheckResourceAttr("juju_application."+appName, "storage.0.pool", "kubernetes"),
+					// The pinned charm revision must be left untouched.
+					resource.TestCheckResourceAttr("juju_application."+appName, "charm.0.revision", "259"),
+				),
+			},
+		},
+	})
+}
+
 func TestAcc_ResourceApplication_UnsetConfigUsingNull(t *testing.T) {
 	modelName := acctest.RandomWithPrefix("tf-test-application-unset-config")
 	appName := "test-app"
@@ -2236,6 +2653,160 @@ resource "juju_application" "{{.AppName}}" {
 			"Username":              username,
 			"Password":              password,
 			"ResourceParamRevision": resourceRevision,
+		})
+}
+
+func testAccResourceApplicationFromPrivateRegistryWO(modelName, appName, username, password string, credentialsVersion int, resourceRevision string, trust bool) string {
+	return internaltesting.GetStringFromTemplateWithData(
+		"testAccResourceApplicationFromPrivateRegistryWO",
+		`
+resource "juju_model" "{{.ModelName}}" {
+  name = "{{.ModelName}}"
+}
+
+resource "juju_application" "{{.AppName}}" {
+  name  = "{{.AppName}}"
+  model_uuid = juju_model.{{.ModelName}}.uuid
+
+  charm {
+    name     = "coredns"
+    revision = 191
+    channel  = "latest/stable"
+  }
+
+  {{ if .UseWOCredentials }}
+  registry_credentials_wo = {
+    "ghcr.io/canonical" = {
+      username = "{{.Username}}"
+      password = "{{.Password}}"
+    }
+  }
+  registry_credentials_wo_version = {{.CredentialsVersion}}
+  {{ end }}
+
+  trust = {{.Trust}}
+
+  {{ if ne .ResourceParamRevision "" }}
+  resources = {
+    "coredns-image" = "{{.ResourceParamRevision}}"
+  }
+  {{ end }}
+
+  units = 1
+}
+`, internaltesting.TemplateData{
+			"ModelName":             modelName,
+			"AppName":               appName,
+			"UseWOCredentials":      credentialsVersion > 0,
+			"Username":              username,
+			"Password":              password,
+			"CredentialsVersion":    credentialsVersion,
+			"ResourceParamRevision": resourceRevision,
+			"Trust":                 trust,
+		})
+}
+
+func testAccResourceApplicationBothRegistryCredentials(modelName, appName string) string {
+	return internaltesting.GetStringFromTemplateWithData(
+		"testAccResourceApplicationBothRegistryCredentials",
+		`
+resource "juju_model" "{{.ModelName}}" {
+  name = "{{.ModelName}}"
+}
+
+resource "juju_application" "{{.AppName}}" {
+  name  = "{{.AppName}}"
+  model_uuid = juju_model.{{.ModelName}}.uuid
+
+  charm {
+    name     = "ubuntu-lite"
+    revision = 4
+  }
+
+  registry_credentials = {
+    "ghcr.io/canonical" = {
+      username = "user"
+      password = "pass"
+    }
+  }
+  registry_credentials_wo = {
+    "ghcr.io/canonical" = {
+      username = "user"
+      password = "pass"
+    }
+  }
+  registry_credentials_wo_version = 1
+
+  units = 1
+}
+`, internaltesting.TemplateData{
+			"ModelName": modelName,
+			"AppName":   appName,
+		})
+}
+
+func testAccResourceApplicationRegistryCredentialsWithWOVersion(modelName, appName string) string {
+	return internaltesting.GetStringFromTemplateWithData(
+		"testAccResourceApplicationRegistryCredentialsWithWOVersion",
+		`
+resource "juju_model" "{{.ModelName}}" {
+  name = "{{.ModelName}}"
+}
+
+resource "juju_application" "{{.AppName}}" {
+  name  = "{{.AppName}}"
+  model_uuid = juju_model.{{.ModelName}}.uuid
+
+  charm {
+    name     = "ubuntu-lite"
+    revision = 4
+  }
+
+  registry_credentials = {
+    "ghcr.io/canonical" = {
+      username = "user"
+      password = "pass"
+    }
+  }
+  registry_credentials_wo_version = 1
+
+  units = 1
+}
+`, internaltesting.TemplateData{
+			"ModelName": modelName,
+			"AppName":   appName,
+		})
+}
+
+func testAccResourceApplicationWORegistryCredentialsNoVersion(modelName, appName string) string {
+	return internaltesting.GetStringFromTemplateWithData(
+		"testAccResourceApplicationWORegistryCredentialsNoVersion",
+		`
+resource "juju_model" "{{.ModelName}}" {
+  name = "{{.ModelName}}"
+}
+
+resource "juju_application" "{{.AppName}}" {
+  name  = "{{.AppName}}"
+  model_uuid = juju_model.{{.ModelName}}.uuid
+
+  charm {
+    name     = "ubuntu-lite"
+    revision = 4
+  }
+
+  registry_credentials_wo = {
+    "ghcr.io/canonical" = {
+      username = "user"
+      password = "pass"
+    }
+  }
+
+  units = 1
+}
+`, internaltesting.TemplateData{
+			"ModelName": modelName,
+			"AppName":   appName,
 		})
 }
 
@@ -2757,6 +3328,92 @@ resource "juju_application" "{{.AppName}}" {
 		"AppName":            appName,
 		"StorageConstraints": storageConstraints,
 	})
+}
+
+// testStorageUpdateCharm describes the charm deployed by
+// testAccResourceApplicationStorageUpdate.
+type testStorageUpdateCharm struct {
+	Name     string
+	Channel  string
+	Base     string
+	Revision int
+}
+
+// testAccResourceApplicationStorageUpdate returns a config deploying the given
+// charm, with an optional storage directive. When pinRevision is true the
+// charm is pinned to its revision, otherwise the revision is left out of the
+// config.
+func testAccResourceApplicationStorageUpdate(modelName, appName string, charm testStorageUpdateCharm, pinRevision bool, storageConstraints map[string]string) string {
+	return internaltesting.GetStringFromTemplateWithData("testAccResourceApplicationStorageUpdate", `
+resource "juju_model" "{{.ModelName}}" {
+  name = "{{.ModelName}}"
+}
+
+resource "juju_application" "{{.AppName}}" {
+  model_uuid = juju_model.{{.ModelName}}.uuid
+  name = "{{.AppName}}"
+  charm {
+    name = "{{.CharmName}}"
+	channel = "{{.CharmChannel}}"
+	base = "{{.CharmBase}}"
+	{{ if .PinRevision }}
+	revision = {{.CharmRevision}}
+	{{ end }}
+  }
+
+  {{ if .StorageConstraints }}
+  storage_directives = {
+    {{.StorageConstraints.label}} = "{{.StorageConstraints.size}}"
+  }
+  {{ end }}
+
+  units = 1
+}
+`, internaltesting.TemplateData{
+		"ModelName":          modelName,
+		"AppName":            appName,
+		"CharmName":          charm.Name,
+		"CharmChannel":       charm.Channel,
+		"CharmBase":          charm.Base,
+		"CharmRevision":      charm.Revision,
+		"PinRevision":        pinRevision,
+		"StorageConstraints": storageConstraints,
+	})
+}
+
+// testCheckApplicationStorageDirective asserts that Juju holds a storage
+// directive of the expected size (in MiB) for the given storage label of
+// the application.
+func testCheckApplicationStorageDirective(resourceName, appName, label string, expectedSizeMiB uint64) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceName]
+		if !ok {
+			return fmt.Errorf("resource %q not found in state", resourceName)
+		}
+		modelUUID := rs.Primary.Attributes["model_uuid"]
+
+		conn, err := TestClient.Models.GetConnection(context.Background(), &modelUUID)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = conn.Close() }()
+
+		info, err := apiapplication.NewClient(conn).GetApplicationStorage(appName)
+		if err != nil {
+			return err
+		}
+		if info.Error != nil {
+			return info.Error
+		}
+		directive, ok := info.StorageConstraints[label]
+		if !ok {
+			return fmt.Errorf("no storage directive for %q on application %q, got %v", label, appName, info.StorageConstraints)
+		}
+		if directive.Size != expectedSizeMiB {
+			return fmt.Errorf("storage directive %q on application %q: expected size %dM, got %dM", label, appName, expectedSizeMiB, directive.Size)
+		}
+		return nil
+	}
 }
 
 func testCheckEndpointsAreSetToCorrectSpace(ctx context.Context, modelUUID, appName, defaultSpace string, configuredEndpoints map[string]string) resource.TestCheckFunc {
