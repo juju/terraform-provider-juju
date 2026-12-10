@@ -248,17 +248,20 @@ Read-Only:
 
 ## Endpoint bindings
 
-An endpoint uses its explicit binding when specified. Otherwise it uses the
-application default. Set the application default with a binding that omits
-`endpoint`. Without an application default, Juju uses the model's
-`default-space`, which falls back to `alpha`.
+An [endpoint binding](https://documentation.ubuntu.com/juju/latest/howto/manage-applications/#change-space-bindings-for-an-application)
+ties an application endpoint to a network space. An endpoint uses its explicit
+binding when specified. Otherwise it uses the application default. Set the
+application default with a binding that omits `endpoint`. Without an
+application default, Juju uses the model's `default-space`, which falls back
+to `alpha`.
 
 ### Planning and import
 
 Juju reports the effective space for each endpoint, not whether it was chosen
 explicitly. Terraform refresh keeps tracked bindings even when they match the
-default, and records the live space so drift remains visible. Untracked bindings
-are recorded only when they differ from the applicable default.
+default, and records the live space so drift remains visible. Bindings that are
+not in the configuration are recorded only when they differ from the applicable
+default.
 
 For example, with model default `alpha` and the following configuration already
 applied:
@@ -278,7 +281,7 @@ No changes. Your infrastructure matches the configuration.
 
 A fresh import records the application default `data` because it differs from
 `alpha`, but omits `valkey-client` because it matches the application default
-and is not yet tracked.
+and is not in the configuration.
 
 ### Changing the application default
 
