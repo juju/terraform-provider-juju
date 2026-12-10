@@ -38,7 +38,7 @@ jobs:
   add-machine-test:
     name: Add Machine
     needs: build
-    runs-on: [self-hosted, jammy, x64]
+    runs-on: ubuntu-22.04
     env:
       ACTIONS_ALLOW_IPV6: false
     strategy:
@@ -51,6 +51,12 @@ jobs:
           - "1.14.9"
     timeout-minutes: 60
     steps:
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          dotnet: true
+          haskell: true
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
@@ -89,11 +95,11 @@ jobs:
           
           # Add the current user to the microk8s group
           echo "Adding current user to the microk8s group"
-          sudo usermod -a -G microk8s $(whoami)
+          sudo usermod -a -G snap_microk8s $(whoami)
           chown -R $(whoami) ~/.kube
 
           # Apply changes to group membership
-          newgrp microk8s
+          newgrp snap_microk8s
           /snap/microk8s/current/usr/bin/env
 
           # Enable MetalLB on MicroK8s
