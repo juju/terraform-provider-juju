@@ -28,6 +28,7 @@ import (
 var _ resource.Resource = &sshKeyResource{}
 var _ resource.ResourceWithConfigure = &sshKeyResource{}
 var _ resource.ResourceWithImportState = &sshKeyResource{}
+var _ resource.ResourceWithUpgradeState = &sshKeyResource{}
 var _ resource.ResourceWithIdentity = &sshKeyResource{}
 
 // NewSSHKeyResource returns an SSH key resource.
@@ -46,6 +47,11 @@ type sshKeyResourceModel struct {
 	Payload types.String `tfsdk:"payload"`
 	// ID required by the testing framework
 	ID types.String `tfsdk:"id"`
+}
+
+type sshKeyResourceModelV0 struct {
+	sshKeyResourceModel
+	ModelName types.String `tfsdk:"model"`
 }
 
 type sshKeyResourceModelV1 struct {
@@ -270,6 +276,66 @@ func (s *sshKeyResource) Delete(ctx context.Context, req resource.DeleteRequest,
 		return
 	}
 	s.trace(fmt.Sprintf("delete ssh_key resource : %q", state.ID.ValueString()))
+}
+
+// UpgradeState upgrades the state of the sshKey resource.
+func (s *sshKeyResource) UpgradeState(ctx context.Context) map[int64]resource.StateUpgrader {
+	return map[int64]resource.StateUpgrader{
+		0: {
+			PriorSchema: sshKeyV0Schema(),
+			StateUpgrader: func(ctx context.Context, req resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse) {
+				sshKeyV0 := sshKeyResourceModelV0{}
+				resp.Diagnostics.Append(req.State.Get(ctx, &sshKeyV0)...)
+
+				if resp.Diagnostics.HasError() {
+					return
+				}
+
+				modelUUID, err := s.client.Models.ModelUUID(ctx, sshKeyV0.ModelName.ValueString(), "")
+				if err != nil {
+					resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to get model UUID for model %q, got error: %s", sshKeyV0.ModelName.ValueString(), err))
+					return
+				}
+
+				newID := strings.Replace(sshKeyV0.ID.ValueString(), sshKeyV0.ModelName.ValueString(), modelUUID, 1)
+
+				upgradedStateData := sshKeyResourceModelV1{
+					ModelUUID: types.StringValue(modelUUID),
+					sshKeyResourceModel: sshKeyResourceModel{
+						Payload: sshKeyV0.Payload,
+						ID:      types.StringValue(newID),
+					},
+				}
+
+				resp.Diagnostics.Append(resp.State.Set(ctx, upgradedStateData)...)
+			},
+		},
+	}
+}
+
+func sshKeyV0Schema() *schema.Schema {
+	return &schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"model": schema.StringAttribute{
+				Description: "The name of the model to operate in.",
+				Required:    true,
+			},
+			"payload": schema.StringAttribute{
+				Description: "SSH key payload.",
+				Required:    true,
+				Sensitive:   true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
+			"id": schema.StringAttribute{
+				Computed: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+		},
+	}
 }
 
 func (s *sshKeyResource) trace(msg string, additionalFields ...map[string]interface{}) {

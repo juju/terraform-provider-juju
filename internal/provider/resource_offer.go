@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -34,6 +35,7 @@ import (
 var _ resource.Resource = &offerResource{}
 var _ resource.ResourceWithConfigure = &offerResource{}
 var _ resource.ResourceWithImportState = &offerResource{}
+var _ resource.ResourceWithUpgradeState = &offerResource{}
 var _ resource.ResourceWithIdentity = &offerResource{}
 
 // NewOfferResource returns an offer resource.
@@ -55,6 +57,18 @@ type offerResourceModel struct {
 	URL             types.String `tfsdk:"url"`
 	// ID required by the testing framework
 	ID types.String `tfsdk:"id"`
+}
+
+type offerResourceModelV0 struct {
+	offerResourceModel
+	ModelName    types.String `tfsdk:"model"`
+	EndpointName types.String `tfsdk:"endpoint"`
+}
+
+type offerResourceModelV1 struct {
+	offerResourceModel
+	ModelName types.String `tfsdk:"model"`
+	Endpoints types.Set    `tfsdk:"endpoints"`
 }
 
 type offerResourceModelV2 struct {
@@ -401,6 +415,142 @@ func (o *offerResource) Configure(ctx context.Context, req resource.ConfigureReq
 // The ID is expected to be `offer_url`.
 func (o *offerResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughWithIdentity(ctx, path.Root("id"), path.Root("id"), req, resp)
+}
+
+// UpgradeState upgrades the state of the offer resource.
+func (o *offerResource) UpgradeState(ctx context.Context) map[int64]resource.StateUpgrader {
+	return map[int64]resource.StateUpgrader{
+		// Upgrade from `endpoint` to `endpoints` attribute.
+		0: {
+			PriorSchema: offerV0Schema(),
+			StateUpgrader: func(ctx context.Context, req resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse) {
+				var offerV0 offerResourceModelV0
+				resp.Diagnostics.Append(req.State.Get(ctx, &offerV0)...)
+				if resp.Diagnostics.HasError() {
+					return
+				}
+
+				offerV1 := o.offerV0ToV1(offerV0)
+				offerV2 := o.offerV1ToV2(ctx, offerV1, resp)
+				if resp.Diagnostics.HasError() {
+					return
+				}
+
+				resp.Diagnostics.Append(resp.State.Set(ctx, offerV2)...)
+			},
+		},
+		1: {
+			PriorSchema: offerV1Schema(),
+			StateUpgrader: func(ctx context.Context, req resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse) {
+				offerV1 := offerResourceModelV1{}
+				resp.Diagnostics.Append(req.State.Get(ctx, &offerV1)...)
+				if resp.Diagnostics.HasError() {
+					return
+				}
+
+				offerV2 := o.offerV1ToV2(ctx, offerV1, resp)
+				if resp.Diagnostics.HasError() {
+					return
+				}
+
+				resp.Diagnostics.Append(resp.State.Set(ctx, offerV2)...)
+			},
+		},
+	}
+}
+
+// offerV0ToV1 converts an offer resource model from v0 to v1.
+// It converts the `endpoint` attribute to the `endpoints` attribute.
+func (o *offerResource) offerV0ToV1(offerV0 offerResourceModelV0) offerResourceModelV1 {
+	endpoints := []string{}
+	if !offerV0.EndpointName.IsNull() {
+		endpoints = append(endpoints, offerV0.EndpointName.ValueString())
+	}
+
+	endpointsSet, _ := types.SetValueFrom(context.Background(), types.StringType, endpoints)
+
+	return offerResourceModelV1{
+		ModelName:          offerV0.ModelName,
+		Endpoints:          endpointsSet,
+		offerResourceModel: offerV0.offerResourceModel,
+	}
+}
+
+// offerV1ToV2 converts an offer resource model from v1 to v2.
+// It converts the `model` attribute to `model_uuid` and ensures the model UUID is
+// fetched using the Juju client.
+func (o *offerResource) offerV1ToV2(ctx context.Context, offerV1 offerResourceModelV1, resp *resource.UpgradeStateResponse) offerResourceModelV2 {
+	modelUUID, err := o.client.Models.ModelUUID(ctx, offerV1.ModelName.ValueString(), "")
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to get model UUID for model %q, got error: %s", offerV1.ModelName.ValueString(), err))
+		return offerResourceModelV2{}
+	}
+
+	return offerResourceModelV2{
+		ModelUUID:         types.StringValue(modelUUID),
+		Endpoints:         offerV1.Endpoints,
+		AllowForceDestroy: types.BoolNull(),
+		Timeouts: timeouts.Value{
+			Object: types.ObjectNull(map[string]attr.Type{
+				"create": types.StringType,
+				"delete": types.StringType,
+			}),
+		},
+		offerResourceModel: offerV1.offerResourceModel,
+	}
+}
+
+func offerV0Schema() *schema.Schema {
+	return &schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"model": schema.StringAttribute{
+				Required: true,
+			},
+			"name": schema.StringAttribute{
+				Optional: true,
+				Computed: true,
+			},
+			"application_name": schema.StringAttribute{
+				Required: true,
+			},
+			"endpoint": schema.StringAttribute{
+				Optional: true,
+			},
+			"url": schema.StringAttribute{
+				Computed: true,
+			},
+			"id": schema.StringAttribute{
+				Computed: true,
+			},
+		},
+	}
+}
+
+func offerV1Schema() *schema.Schema {
+	return &schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"model": schema.StringAttribute{
+				Required: true,
+			},
+			"name": schema.StringAttribute{
+				Optional: true,
+				Computed: true,
+			},
+			"application_name": schema.StringAttribute{
+				Required: true,
+			},
+			"endpoints": schema.SetAttribute{
+				ElementType: types.StringType,
+				Required:    true,
+			},
+			"url": schema.StringAttribute{
+				Computed: true,
+			},
+			"id": schema.StringAttribute{
+				Computed: true,
+			},
+		},
+	}
 }
 
 func (o *offerResource) trace(msg string, additionalFields ...map[string]interface{}) {
