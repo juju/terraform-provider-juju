@@ -20,7 +20,7 @@ concurrency:
 jobs:
   # Ensure project builds before running testing matrix
   # This is a small job better suited to github runners, due to
-  # turn around time for self-hosted PS6 runners.
+  # turn around time.
   build:
     name: Build
     runs-on: [ubuntu-latest]
@@ -37,7 +37,7 @@ jobs:
   # Run acceptance tests in a matrix with Terraform CLI versions
   test:
     name: Integration
-    runs-on: [self-hosted, jammy, x64]
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
@@ -109,14 +109,16 @@ jobs:
         if: ${{ matrix.action-operator.cloud == 'lxd' }}
         run: |
           sudo snap install microk8s --channel=1.32-strict/stable
-          sudo mkdir -p /var/snap/microk8s/current/args/certs.d/docker.io
-          cat <<EOF | sudo tee /var/snap/microk8s/current/args/certs.d/docker.io/hosts.toml
+          if [[ -n "${DOCKERHUB_MIRROR}" ]]; then
+            sudo mkdir -p /var/snap/microk8s/current/args/certs.d/docker.io
+            cat <<EOF | sudo tee /var/snap/microk8s/current/args/certs.d/docker.io/hosts.toml
           server = "$DOCKERHUB_MIRROR"
           [host."$DOCKERHUB_MIRROR"]
           capabilities = ["pull", "resolve"]
           EOF
-          sudo microk8s stop
-          sudo microk8s start
+            sudo microk8s stop
+            sudo microk8s start
+          fi
           sudo usermod -a -G snap_microk8s $USER
           sudo chown -R $USER ~/.kube
           sudo microk8s.enable dns hostpath-storage

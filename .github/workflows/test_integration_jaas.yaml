@@ -37,7 +37,7 @@ jobs:
   test:
     name: Integration-JAAS (${{ matrix.jaas.label }})
     needs: build
-    runs-on: [self-hosted, jammy, x64]
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
