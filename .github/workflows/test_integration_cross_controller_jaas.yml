@@ -24,7 +24,7 @@ jobs:
   # Run acceptance tests in a matrix with Terraform CLI versions
   test:
     name: Integration-Cross-Controller-JAAS
-    runs-on: [self-hosted, jammy, x64]
+    runs-on: ubuntu-22.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
