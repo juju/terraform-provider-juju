@@ -2139,6 +2139,18 @@ func TestAcc_ResourceApplication_UpdateEndpointBindings(t *testing.T) {
 				},
 			},
 			{
+				// A fresh import cannot tell that "ubuntu" was set explicitly:
+				// it matches the app default, so only the app default is imported.
+				ImportState:             true,
+				ResourceName:            "juju_application." + appName,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"endpoint_bindings"},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("juju_application."+appName, "endpoint_bindings.#", "1"),
+					resource.TestCheckTypeSetElemNestedAttrs("juju_application."+appName, "endpoint_bindings.*", map[string]string{"endpoint": "", "space": managementSpace}),
+				),
+			},
+			{
 				// An explicit app default matching the model default stays in state.
 				Config: testAccResourceApplicationEndpointBindings(modelName, modelUUID, appName, constraints, map[string]string{"": "alpha", "ubuntu": publicSpace}),
 				ConfigPlanChecks: resource.ConfigPlanChecks{

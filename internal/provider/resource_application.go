@@ -1170,6 +1170,10 @@ func (r *applicationResource) Read(ctx context.Context, req resource.ReadRequest
 			return
 		}
 	} else if len(priorBindings) > 0 {
+		// Juju returned no bindings, so the prior ones are gone. Clear them from
+		// state, otherwise they would linger and hide the drift from the config.
+		// When there were no prior bindings state is left untouched: an empty
+		// set in config must stay empty instead of becoming null.
 		state.EndpointBindings = types.SetNull(endpointBindingsType)
 	}
 
