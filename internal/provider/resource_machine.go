@@ -11,6 +11,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -38,6 +39,7 @@ const (
 var _ resource.Resource = &machineResource{}
 var _ resource.ResourceWithConfigure = &machineResource{}
 var _ resource.ResourceWithImportState = &machineResource{}
+var _ resource.ResourceWithUpgradeState = &machineResource{}
 
 // NewMachineResource returns a new machine resource.
 func NewMachineResource() resource.Resource {
@@ -52,7 +54,10 @@ type machineResource struct {
 	subCtx context.Context
 }
 
-type machineResourceModel struct {
+// machineResourceModelCommon holds the machine attributes that are common to
+// every schema version. It is embedded in the versioned models so the fields
+// are defined once.
+type machineResourceModelCommon struct {
 	Annotations     types.Map              `tfsdk:"annotations"`
 	Name            types.String           `tfsdk:"name"`
 	Constraints     CustomConstraintsValue `tfsdk:"constraints"`
@@ -60,15 +65,28 @@ type machineResourceModel struct {
 	Base            types.String           `tfsdk:"base"`
 	Placement       types.String           `tfsdk:"placement"`
 	MachineID       types.String           `tfsdk:"machine_id"`
-	InstanceID      types.String           `tfsdk:"instance_id"`
 	SSHAddress      types.String           `tfsdk:"ssh_address"`
-	Timeouts        timeouts.Value         `tfsdk:"timeouts"`
 	PublicKeyFile   types.String           `tfsdk:"public_key_file"`
 	PrivateKeyFile  types.String           `tfsdk:"private_key_file"`
 	Hostname        types.String           `tfsdk:"hostname"`
 	WaitForHostname types.Bool             `tfsdk:"wait_for_hostname"`
 	// ID required by the testing framework
 	ID types.String `tfsdk:"id"`
+}
+
+type machineResourceModel struct {
+	machineResourceModelCommon
+	InstanceID types.String   `tfsdk:"instance_id"`
+	Timeouts   timeouts.Value `tfsdk:"timeouts"`
+}
+
+// machineResourceModelV0 describes the machine data model for schema version 0.
+// Its fields must match machineV0Schema exactly, as the framework requires a
+// strict match when reading prior state into the struct.
+type machineResourceModelV0 struct {
+	machineResourceModelCommon
+	Series    types.String `tfsdk:"series"`
+	ModelName types.String `tfsdk:"model"`
 }
 
 type machineResourceModelV1 struct {
@@ -657,6 +675,48 @@ func (r *machineResource) Delete(ctx context.Context, req resource.DeleteRequest
 	}
 }
 
+// UpgradeState upgrades the state of the machine resource.
+func (r *machineResource) UpgradeState(ctx context.Context) map[int64]resource.StateUpgrader {
+	return map[int64]resource.StateUpgrader{
+		0: {
+			PriorSchema: machineV0Schema(ctx),
+			StateUpgrader: func(ctx context.Context, req resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse) {
+				machineV0 := machineResourceModelV0{}
+				resp.Diagnostics.Append(req.State.Get(ctx, &machineV0)...)
+
+				if resp.Diagnostics.HasError() {
+					return
+				}
+
+				modelUUID, err := r.client.Models.ModelUUID(ctx, machineV0.ModelName.ValueString(), "")
+				if err != nil {
+					resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to get model UUID for model %q, got error: %s", machineV0.ModelName.ValueString(), err))
+					return
+				}
+
+				_, machineID, machineName := modelMachineIDAndName(machineV0.ID.ValueString(), &resp.Diagnostics)
+				newID := newMachineID(modelUUID, machineID, machineName)
+				machineV0.ID = types.StringValue(newID)
+
+				upgradedStateData := machineResourceModelV1{
+					ModelUUID: types.StringValue(modelUUID),
+					machineResourceModel: machineResourceModel{
+						machineResourceModelCommon: machineV0.machineResourceModelCommon,
+						InstanceID:                 types.StringNull(),
+						Timeouts: timeouts.Value{
+							Object: types.ObjectNull(map[string]attr.Type{
+								"create": types.StringType,
+							}),
+						},
+					},
+				}
+
+				resp.Diagnostics.Append(resp.State.Set(ctx, upgradedStateData)...)
+			},
+		},
+	}
+}
+
 // IdentitySchema defines the schema for the resource's identity, which is used during import operations to uniquely identify the resource.
 func (r *machineResource) IdentitySchema(_ context.Context, _ resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
 	resp.IdentitySchema = identityschema.Schema{
@@ -770,4 +830,65 @@ func assertMachineRunning(respFromAPI *juju.ReadMachineResponse) error {
 		return juju.NewRetryReadError("waiting for machine to be in running state")
 	}
 	return nil
+}
+
+// machineV0Schema is the schema for version 0 of the machine resource.
+// It is used to upgrade the state of the resource when the schema version changes.
+func machineV0Schema(ctx context.Context) *schema.Schema {
+	return &schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"annotations": schema.MapAttribute{
+				Optional:    true,
+				ElementType: types.StringType,
+			},
+			"name": schema.StringAttribute{
+				Optional: true,
+				Computed: true,
+			},
+			"model": schema.StringAttribute{
+				Required: true,
+			},
+			"constraints": schema.StringAttribute{
+				CustomType: CustomConstraintsType{},
+				Optional:   true,
+			},
+			"disks": schema.StringAttribute{
+				Optional: true,
+			},
+			"base": schema.StringAttribute{
+				Optional: true,
+				Computed: true,
+			},
+			"series": schema.StringAttribute{
+				Optional: true,
+				Computed: true,
+			},
+			"placement": schema.StringAttribute{
+				Optional: true,
+			},
+			"machine_id": schema.StringAttribute{
+				Computed: true,
+				Optional: false,
+				Required: false,
+			},
+			"ssh_address": schema.StringAttribute{
+				Optional: true,
+			},
+			"public_key_file": schema.StringAttribute{
+				Optional: true,
+			},
+			"private_key_file": schema.StringAttribute{
+				Optional: true,
+			},
+			"hostname": schema.StringAttribute{
+				Computed: true,
+			},
+			"wait_for_hostname": schema.BoolAttribute{
+				Optional: true,
+			},
+			"id": schema.StringAttribute{
+				Computed: true,
+			},
+		},
+	}
 }
