@@ -2131,6 +2131,33 @@ func TestAcc_ResourceApplication_UpdateEndpointBindings(t *testing.T) {
 				),
 			},
 			{
+				// An explicit endpoint matching the app default stays in state,
+				// but endpoints that only inherit that default stay out of it.
+				Config: testAccResourceApplicationEndpointBindings(modelName, modelUUID, appName, constraints, map[string]string{"": managementSpace, "ubuntu": managementSpace}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// A fresh import cannot tell that "ubuntu" was set explicitly:
+				// it matches the app default, so only the app default is imported.
+				ImportState:             true,
+				ResourceName:            "juju_application." + appName,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"endpoint_bindings"},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("juju_application."+appName, "endpoint_bindings.#", "1"),
+					resource.TestCheckTypeSetElemNestedAttrs("juju_application."+appName, "endpoint_bindings.*", map[string]string{"endpoint": "", "space": managementSpace}),
+				),
+			},
+			{
+				// An explicit app default matching the model default stays in state.
+				Config: testAccResourceApplicationEndpointBindings(modelName, modelUUID, appName, constraints, map[string]string{"": "alpha", "ubuntu": publicSpace}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
 				// removing the endpoint bindings reverts to model's default space
 				Config: testAccResourceApplicationEndpointBindings(modelName, modelUUID, appName, constraints, nil),
 				Check: resource.ComposeTestCheckFunc(
