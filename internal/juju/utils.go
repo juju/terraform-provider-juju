@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
-	"github.com/juju/juju/api"
 	apiapplication "github.com/juju/juju/api/client/application"
 	"github.com/juju/names/v6"
 )
@@ -151,15 +150,4 @@ func WaitForAppsAvailable(ctx context.Context, client *apiapplication.Client, ap
 			return errors.New("the context was done waiting for apps")
 		}
 	}
-}
-
-// JaasConnShim is a shim to adapt the juju api.Connection
-// Now all APICAll methods require a context.Context parameter, which
-// we don't implement in jaas yet.
-type JaasConnShim struct {
-	api.Connection
-}
-
-func (j JaasConnShim) APICall(obj string, version int, id string, request string, params interface{}, response interface{}) error {
-	return j.Connection.APICall(context.TODO(), obj, version, id, request, params, response)
 }

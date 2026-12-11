@@ -4,7 +4,7 @@
 package provider
 
 import (
-	jimmnames "github.com/canonical/jimm-go-sdk/v3/names"
+	jimmnames "github.com/canonical/jimm-go-sdk/v4/names"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"

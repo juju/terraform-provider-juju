@@ -11,8 +11,8 @@ import (
 	"fmt"
 	"strings"
 
-	jaasapi "github.com/canonical/jimm-go-sdk/v3/api"
-	jaasparams "github.com/canonical/jimm-go-sdk/v3/api/params"
+	jaasapi "github.com/canonical/jimm-go-sdk/v4/api"
+	jaasparams "github.com/canonical/jimm-go-sdk/v4/api/params"
 	jujuclock "github.com/juju/clock"
 	"github.com/juju/errors"
 	"github.com/juju/juju/api"
@@ -240,7 +240,7 @@ func newCloudsClient(sc SharedClient, isJAAS bool) *cloudsClient {
 			return cloud.NewClient(connection)
 		},
 		getJaasApiClient: func(connection api.Connection) JaasAPIClient {
-			return jaasapi.NewClient(JaasConnShim{Connection: connection})
+			return jaasapi.NewClient(connection)
 		},
 	}
 }
@@ -463,7 +463,7 @@ func (c *cloudsClient) AddCloud(ctx context.Context, input AddCloudInput) error 
 		// appropriate. Instead, we use the JIMM AddCloudToController facade
 		// which adds the cloud to a specific backing controller.
 		jaasClient := c.getJaasApiClient(conn)
-		return jaasClient.AddCloudToController(&jaasparams.AddCloudToControllerRequest{
+		return jaasClient.AddCloudToController(ctx, &jaasparams.AddCloudToControllerRequest{
 			AddCloudArgs: jujuparams.AddCloudArgs{
 				Name:  input.Name,
 				Cloud: cloudToParams(cloud),
@@ -515,7 +515,7 @@ func (c *cloudsClient) RemoveCloud(ctx context.Context, input RemoveCloudInput) 
 		// When running against JAAS, use the JIMM RemoveCloudFromController
 		// facade to remove the cloud from its backing controller.
 		jaasClient := c.getJaasApiClient(conn)
-		return jaasClient.RemoveCloudFromController(&jaasparams.RemoveCloudFromControllerRequest{
+		return jaasClient.RemoveCloudFromController(ctx, &jaasparams.RemoveCloudFromControllerRequest{
 			CloudTag:       names.NewCloudTag(input.Name).String(),
 			ControllerName: input.TargetController,
 		})

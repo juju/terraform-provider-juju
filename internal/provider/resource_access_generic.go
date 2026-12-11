@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"strings"
 
-	jimmnames "github.com/canonical/jimm-go-sdk/v3/names"
+	jimmnames "github.com/canonical/jimm-go-sdk/v4/names"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"

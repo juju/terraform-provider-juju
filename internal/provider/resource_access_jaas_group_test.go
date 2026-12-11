@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	jimmnames "github.com/canonical/jimm-go-sdk/v3/names"
+	jimmnames "github.com/canonical/jimm-go-sdk/v4/names"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"

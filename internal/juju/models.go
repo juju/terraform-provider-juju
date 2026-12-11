@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	jaasapi "github.com/canonical/jimm-go-sdk/v3/api"
-	jaasparams "github.com/canonical/jimm-go-sdk/v3/api/params"
+	jaasapi "github.com/canonical/jimm-go-sdk/v4/api"
+	jaasparams "github.com/canonical/jimm-go-sdk/v4/api/params"
 	"github.com/juju/errors"
 	jujuapi "github.com/juju/juju/api"
 	"github.com/juju/juju/api/base"
@@ -244,9 +244,9 @@ func createJAASModel(ctx context.Context, conn jujuapi.Connection,
 		cloudTag = names.NewCloudTag(cloud).String()
 	}
 
-	client := jaasapi.NewClient(JaasConnShim{Connection: conn})
+	client := jaasapi.NewClient(conn)
 
-	modelInfo, err := client.AddModelToController(&jaasparams.AddModelToControllerRequest{
+	modelInfo, err := client.AddModelToController(ctx, &jaasparams.AddModelToControllerRequest{
 		ModelCreateArgs: params.ModelCreateArgs{
 			Name:               name,
 			Qualifier:          owner,

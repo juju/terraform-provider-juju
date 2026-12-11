@@ -6,10 +6,13 @@ package juju
 import (
 	"context"
 	"errors"
+	"fmt"
 
-	"github.com/canonical/jimm-go-sdk/v3/api"
-	"github.com/canonical/jimm-go-sdk/v3/api/params"
+	"github.com/canonical/jimm-go-sdk/v4/api"
+	"github.com/canonical/jimm-go-sdk/v4/api/params"
 	jujuapi "github.com/juju/juju/api"
+	jujuparams "github.com/juju/juju/rpc/params"
+	"github.com/juju/names/v6"
 )
 
 type jaasClient struct {
@@ -21,7 +24,7 @@ func newJaasClient(sc SharedClient) *jaasClient {
 	return &jaasClient{
 		SharedClient: sc,
 		getJaasApiClient: func(conn jujuapi.Connection) JaasAPIClient {
-			return api.NewClient(JaasConnShim{Connection: conn})
+			return api.NewClient(conn)
 		},
 	}
 }
@@ -89,7 +92,7 @@ func (jc *jaasClient) AddRelations(ctx context.Context, tuples []JaasTuple) erro
 	req := params.AddRelationRequest{
 		Tuples: toAPITuples(tuples),
 	}
-	return cl.AddRelation(&req)
+	return cl.AddRelation(ctx, &req)
 }
 
 // DeleteRelations attempts to delete the provided slice of relationship tuples.
@@ -107,7 +110,7 @@ func (jc *jaasClient) DeleteRelations(ctx context.Context, tuples []JaasTuple) e
 	req := params.RemoveRelationRequest{
 		Tuples: toAPITuples(tuples),
 	}
-	return cl.RemoveRelation(&req)
+	return cl.RemoveRelation(ctx, &req)
 }
 
 // ReadRelations attempts to read relations that match the criteria defined by `tuple`.
@@ -127,7 +130,7 @@ func (jc *jaasClient) ReadRelations(ctx context.Context, tuple *JaasTuple) ([]Ja
 	relations := make([]JaasTuple, 0)
 	req := &params.ListRelationshipTuplesRequest{Tuple: toAPITuple(*tuple)}
 	for {
-		resp, err := client.ListRelationshipTuples(req)
+		resp, err := client.ListRelationshipTuples(ctx, req)
 		if err != nil {
 			jc.Errorf(err, "call to ListRelationshipTuples failed")
 			return nil, err
@@ -160,7 +163,7 @@ func (jc *jaasClient) AddGroup(ctx context.Context, name string) (string, error)
 	client := jc.getJaasApiClient(conn)
 	req := params.AddGroupRequest{Name: name}
 
-	resp, err := client.AddGroup(&req)
+	resp, err := client.AddGroup(ctx, &req)
 	if err != nil {
 		return "", err
 	}
@@ -185,7 +188,7 @@ func (jc *jaasClient) readGroup(ctx context.Context, req *params.GetGroupRequest
 	defer func() { _ = conn.Close() }()
 
 	client := jc.getJaasApiClient(conn)
-	resp, err := client.GetGroup(req)
+	resp, err := client.GetGroup(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +205,7 @@ func (jc *jaasClient) RenameGroup(ctx context.Context, name, newName string) err
 
 	client := jc.getJaasApiClient(conn)
 	req := params.RenameGroupRequest{Name: name, NewName: newName}
-	return client.RenameGroup(&req)
+	return client.RenameGroup(ctx, &req)
 }
 
 // RemoveGroup attempts to remove a group that matches the provided name.
@@ -215,7 +218,7 @@ func (jc *jaasClient) RemoveGroup(ctx context.Context, name string) error {
 
 	client := jc.getJaasApiClient(conn)
 	req := params.RemoveGroupRequest{Name: name}
-	return client.RemoveGroup(&req)
+	return client.RemoveGroup(ctx, &req)
 }
 
 // JaasRole represents a JAAS role used for permissions management.
@@ -235,7 +238,7 @@ func (jc *jaasClient) AddRole(ctx context.Context, name string) (string, error) 
 	client := jc.getJaasApiClient(conn)
 	req := params.AddRoleRequest{Name: name}
 
-	resp, err := client.AddRole(&req)
+	resp, err := client.AddRole(ctx, &req)
 	if err != nil {
 		return "", err
 	}
@@ -260,7 +263,7 @@ func (jc *jaasClient) readRole(ctx context.Context, req *params.GetRoleRequest) 
 	defer func() { _ = conn.Close() }()
 
 	client := jc.getJaasApiClient(conn)
-	resp, err := client.GetRole(req)
+	resp, err := client.GetRole(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -277,7 +280,7 @@ func (jc *jaasClient) RenameRole(ctx context.Context, name, newName string) erro
 
 	client := jc.getJaasApiClient(conn)
 	req := params.RenameRoleRequest{Name: name, NewName: newName}
-	return client.RenameRole(&req)
+	return client.RenameRole(ctx, &req)
 }
 
 // RemoveRole attempts to remove a role that matches the provided name.
@@ -290,7 +293,7 @@ func (jc *jaasClient) RemoveRole(ctx context.Context, name string) error {
 
 	client := jc.getJaasApiClient(conn)
 	req := params.RemoveRoleRequest{Name: name}
-	return client.RemoveRole(&req)
+	return client.RemoveRole(ctx, &req)
 }
 
 // ListControllers returns a list of controllers accessible to the client.
@@ -302,7 +305,40 @@ func (jc *jaasClient) ListControllers(ctx context.Context) ([]params.ControllerI
 	defer func() { _ = conn.Close() }()
 
 	client := jc.getJaasApiClient(conn)
-	return client.ListControllers()
+	return client.ListControllers(ctx)
+}
+
+// ListAvailableControllers returns the available controllers that serve the
+// cloud region and match the version, in the given order. version is a major
+// ("4") or major.minor ("4.1") version, and orderBy is a comma-separated list
+// of key:direction pairs. JIMM returns an empty list when nothing matches.
+// It needs version 5 of the JIMM facade.
+func (jc *jaasClient) ListAvailableControllers(ctx context.Context, cloud, region, version, orderBy string) ([]params.ControllerInfo, error) {
+	req := params.ListControllersRequest{
+		CloudRegion: region,
+		Version:     version,
+		Status:      "available",
+		OrderBy:     orderBy,
+	}
+	if cloud != "" {
+		if !names.IsValidCloud(cloud) {
+			return nil, fmt.Errorf("%q is not a valid cloud name", cloud)
+		}
+		req.CloudTag = names.NewCloudTag(cloud).String()
+	}
+
+	conn, err := jc.GetConnection(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = conn.Close() }()
+
+	client := jc.getJaasApiClient(conn)
+	controllers, err := client.FilterControllers(ctx, &req)
+	if jujuparams.IsCodeNotImplemented(err) {
+		return nil, errors.New("JAAS does not support controller filtering, upgrade JIMM to a version with JIMM facade version 5")
+	}
+	return controllers, err
 }
 
 // AddController registers a controller with JIMM.
@@ -314,7 +350,7 @@ func (jc *jaasClient) AddController(ctx context.Context, req *params.AddControll
 	defer func() { _ = conn.Close() }()
 
 	client := jc.getJaasApiClient(conn)
-	return client.AddController(req)
+	return client.AddController(ctx, req)
 }
 
 // RemoveController removes a controller registration from JIMM.
@@ -326,5 +362,5 @@ func (jc *jaasClient) RemoveController(ctx context.Context, req *params.RemoveCo
 	defer func() { _ = conn.Close() }()
 
 	client := jc.getJaasApiClient(conn)
-	return client.RemoveController(req)
+	return client.RemoveController(ctx, req)
 }
