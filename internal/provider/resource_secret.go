@@ -29,6 +29,7 @@ import (
 var _ resource.Resource = &secretResource{}
 var _ resource.ResourceWithConfigure = &secretResource{}
 var _ resource.ResourceWithImportState = &secretResource{}
+var _ resource.ResourceWithUpgradeState = &secretResource{}
 var _ resource.ResourceWithIdentity = &secretResource{}
 var _ resource.ResourceWithConfigValidators = &secretResource{}
 var _ resource.ResourceWithModifyPlan = &secretResource{}
@@ -45,27 +46,42 @@ type secretResource struct {
 	subCtx context.Context
 }
 
-type secretResourceModel struct {
+// secretResourceModelCommon holds the secret attributes that are common to
+// every schema version. It is embedded in the versioned models so the fields
+// are defined once.
+type secretResourceModelCommon struct {
 	// Name of the secret to be updated or removed. This attribute is required for 'update' and 'remove' actions.
 	Name types.String `tfsdk:"name"`
 	// Value of the secret to be added or updated. This attribute is required for 'add' and 'update' actions.
 	// Template: [<key>[#base64]]=<value>[ ...]
 	Value types.Map `tfsdk:"value"`
+	// SecretId is the ID of the secret to be updated or removed. This attribute is required for 'update' and 'remove' actions.
+	SecretId types.String `tfsdk:"secret_id"`
+	// SecretURI is the URI of the secret e.g. `secret:coj8mulh8b41e8nv6p90` as a convenience for users.
+	SecretURI types.String `tfsdk:"secret_uri"`
+	// Info is the description of the secret. This attribute is optional for all actions.
+	Info types.String `tfsdk:"info"`
+	// ID is used during terraform import.
+	ID types.String `tfsdk:"id"`
+}
+
+type secretResourceModel struct {
+	secretResourceModelCommon
 	// ValueWO is the write-only equivalent of Value. Its content is never
 	// persisted to Terraform state; it is read from the configuration only.
 	ValueWO types.Map `tfsdk:"value_wo"`
 	// ValueWOVersion triggers an update of the write-only ValueWO. Bump this
 	// whenever the underlying write-only value changes.
 	ValueWOVersion types.Int64 `tfsdk:"value_wo_version"`
-	// SecretId is the ID of the secret to be updated or removed. This attribute is required for 'update' and 'remove' actions.
-	SecretId types.String `tfsdk:"secret_id"`
-	// SecretURI is the URI of the secret e.g. `secret:coj8mulh8b41e8nv6p90` as a convenience for users.
-	SecretURI types.String `tfsdk:"secret_uri"`
+}
 
-	// Info is the description of the secret. This attribute is optional for all actions.
-	Info types.String `tfsdk:"info"`
-	// ID is used during terraform import.
-	ID types.String `tfsdk:"id"`
+// secretResourceModelV0 describes the secret data model for schema version 0.
+// Its fields must match the v0 prior schema exactly, as the framework requires
+// a strict match when reading prior state into the struct.
+type secretResourceModelV0 struct {
+	secretResourceModelCommon
+	// Model to which the secret belongs. This attribute is required for all actions.
+	Model types.String `tfsdk:"model"`
 }
 
 type secretResourceModelV1 struct {
@@ -593,4 +609,74 @@ func (s *secretResource) resolveSecretValue(
 
 func newSecretID(modelUUID, secret string) string {
 	return fmt.Sprintf("%s:%s", modelUUID, secret)
+}
+
+// UpgradeState upgrades the state of the secret resource.
+func (o *secretResource) UpgradeState(ctx context.Context) map[int64]resource.StateUpgrader {
+	return map[int64]resource.StateUpgrader{
+		0: {
+			PriorSchema: secretV0Schema(),
+			StateUpgrader: func(ctx context.Context, req resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse) {
+				var priorStateData secretResourceModelV0
+
+				resp.Diagnostics.Append(req.State.Get(ctx, &priorStateData)...)
+				if resp.Diagnostics.HasError() {
+					return
+				}
+
+				modelStr := priorStateData.Model.ValueString()
+				modelUUID, err := o.client.Models.ModelUUID(ctx, modelStr, "")
+				if err != nil {
+					resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to get model UUID for model %q, got error: %s", modelStr, err))
+					return
+				}
+
+				newID := newSecretID(modelUUID, priorStateData.SecretId.ValueString())
+				priorStateData.ID = types.StringValue(newID)
+
+				upgradedStateData := secretResourceModelV1{
+					ModelUUID: types.StringValue(modelUUID),
+					secretResourceModel: secretResourceModel{
+						secretResourceModelCommon: priorStateData.secretResourceModelCommon,
+						ValueWO:                   types.MapNull(types.StringType),
+						ValueWOVersion:            types.Int64Null(),
+					},
+				}
+
+				resp.Diagnostics.Append(resp.State.Set(ctx, upgradedStateData)...)
+			},
+		},
+	}
+}
+
+// secretV0Schema is the schema for version 0 of the secret resource.
+// It is used to upgrade the state of the resource when the schema version changes.
+func secretV0Schema() *schema.Schema {
+	return &schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"model": schema.StringAttribute{
+				Required: true,
+			},
+			"name": schema.StringAttribute{
+				Optional: true,
+			},
+			"value": schema.MapAttribute{
+				ElementType: types.StringType,
+				Required:    true,
+				Sensitive:   true,
+			},
+			"secret_id": schema.StringAttribute{
+				Computed: true,
+			},
+			"secret_uri": schema.StringAttribute{
+				Computed: true,
+			},
+			"info": schema.StringAttribute{
+				Optional: true,
+			},
+			"id": schema.StringAttribute{
+				Computed: true,
+			},
+		},
+	}
 }

@@ -413,15 +413,25 @@ func (sc *sharedClient) ModelOwnerAndName(ctx context.Context, modelUUID string)
 }
 
 // ModelUUID returns the model uuid for the requested model name and owner.
+// The owner is optional: when empty, the first model matching the name is
+// returned, which is ambiguous if several owners share the name.
 func (sc *sharedClient) ModelUUID(ctx context.Context, modelName, modelOwner string) (string, error) {
 	sc.modelUUIDmu.Lock()
 	defer sc.modelUUIDmu.Unlock()
 
 	sc.initializeModelCache(ctx)
 
-	sc.Tracef(fmt.Sprintf("ModelUUID cache looking for %q owned by %q", modelName, modelOwner))
+	if modelOwner != "" {
+		sc.Tracef(fmt.Sprintf("ModelUUID cache looking for %q owned by %q", modelName, modelOwner))
+	} else {
+		sc.Tracef(fmt.Sprintf("ModelUUID cache looking for %q with no owner specified", modelName))
+	}
 	for uuid, m := range sc.modelUUIDcache {
 		if m.name == modelName {
+			if modelOwner == "" {
+				sc.Tracef(fmt.Sprintf("Found uuid for %q in cache", modelName))
+				return uuid, nil
+			}
 			if modelOwner == m.owner {
 				sc.Tracef(fmt.Sprintf("Found uuid for %q owned by %q in cache", modelName, modelOwner))
 				return uuid, nil

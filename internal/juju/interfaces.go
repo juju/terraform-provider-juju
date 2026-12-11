@@ -74,6 +74,7 @@ type SharedClient interface {
 	RemoveModel(modelUUID string)
 
 	// ModelUUID returns a model's UUID based on the model name and owner.
+	// The owner is optional but recommended.
 	ModelUUID(ctx context.Context, modelName, modelOwner string) (string, error)
 
 	Debugf(msg string, additionalFields ...map[string]interface{})

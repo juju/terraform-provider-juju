@@ -35,7 +35,10 @@ import (
 
 const (
 	TestProviderStableVersion = "2.3.1"
-	isJaasEnvKey              = "IS_JAAS"
+	// TestProviderPreV1Version is a v0.x release used to test upgrading state
+	// written before resources referenced models by UUID.
+	TestProviderPreV1Version = "0.20.0"
+	isJaasEnvKey             = "IS_JAAS"
 )
 
 var offeringControllersMapElemsType = map[string]attr.Type{
