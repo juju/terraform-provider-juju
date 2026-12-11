@@ -14,7 +14,7 @@ import (
 	io "io"
 	reflect "reflect"
 
-	params "github.com/canonical/jimm-go-sdk/v3/api/params"
+	params "github.com/canonical/jimm-go-sdk/v4/api/params"
 	api "github.com/juju/juju/api"
 	application "github.com/juju/juju/api/client/application"
 	client "github.com/juju/juju/api/client/client"
@@ -2296,17 +2296,17 @@ func (m *MockJaasAPIClient) EXPECT() *MockJaasAPIClientMockRecorder {
 }
 
 // AddCloudToController mocks base method.
-func (m *MockJaasAPIClient) AddCloudToController(req *params.AddCloudToControllerRequest) error {
+func (m *MockJaasAPIClient) AddCloudToController(ctx context.Context, req *params.AddCloudToControllerRequest) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AddCloudToController", req)
+	ret := m.ctrl.Call(m, "AddCloudToController", ctx, req)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // AddCloudToController indicates an expected call of AddCloudToController.
-func (mr *MockJaasAPIClientMockRecorder) AddCloudToController(req any) *MockJaasAPIClientAddCloudToControllerCall {
+func (mr *MockJaasAPIClientMockRecorder) AddCloudToController(ctx, req any) *MockJaasAPIClientAddCloudToControllerCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddCloudToController", reflect.TypeOf((*MockJaasAPIClient)(nil).AddCloudToController), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddCloudToController", reflect.TypeOf((*MockJaasAPIClient)(nil).AddCloudToController), ctx, req)
 	return &MockJaasAPIClientAddCloudToControllerCall{Call: call}
 }
 
@@ -2322,30 +2322,30 @@ func (c *MockJaasAPIClientAddCloudToControllerCall) Return(arg0 error) *MockJaas
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientAddCloudToControllerCall) Do(f func(*params.AddCloudToControllerRequest) error) *MockJaasAPIClientAddCloudToControllerCall {
+func (c *MockJaasAPIClientAddCloudToControllerCall) Do(f func(context.Context, *params.AddCloudToControllerRequest) error) *MockJaasAPIClientAddCloudToControllerCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientAddCloudToControllerCall) DoAndReturn(f func(*params.AddCloudToControllerRequest) error) *MockJaasAPIClientAddCloudToControllerCall {
+func (c *MockJaasAPIClientAddCloudToControllerCall) DoAndReturn(f func(context.Context, *params.AddCloudToControllerRequest) error) *MockJaasAPIClientAddCloudToControllerCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // AddController mocks base method.
-func (m *MockJaasAPIClient) AddController(req *params.AddControllerRequest) (params.ControllerInfo, error) {
+func (m *MockJaasAPIClient) AddController(ctx context.Context, req *params.AddControllerRequest) (params.ControllerInfo, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AddController", req)
+	ret := m.ctrl.Call(m, "AddController", ctx, req)
 	ret0, _ := ret[0].(params.ControllerInfo)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // AddController indicates an expected call of AddController.
-func (mr *MockJaasAPIClientMockRecorder) AddController(req any) *MockJaasAPIClientAddControllerCall {
+func (mr *MockJaasAPIClientMockRecorder) AddController(ctx, req any) *MockJaasAPIClientAddControllerCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddController", reflect.TypeOf((*MockJaasAPIClient)(nil).AddController), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddController", reflect.TypeOf((*MockJaasAPIClient)(nil).AddController), ctx, req)
 	return &MockJaasAPIClientAddControllerCall{Call: call}
 }
 
@@ -2361,30 +2361,30 @@ func (c *MockJaasAPIClientAddControllerCall) Return(arg0 params.ControllerInfo, 
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientAddControllerCall) Do(f func(*params.AddControllerRequest) (params.ControllerInfo, error)) *MockJaasAPIClientAddControllerCall {
+func (c *MockJaasAPIClientAddControllerCall) Do(f func(context.Context, *params.AddControllerRequest) (params.ControllerInfo, error)) *MockJaasAPIClientAddControllerCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientAddControllerCall) DoAndReturn(f func(*params.AddControllerRequest) (params.ControllerInfo, error)) *MockJaasAPIClientAddControllerCall {
+func (c *MockJaasAPIClientAddControllerCall) DoAndReturn(f func(context.Context, *params.AddControllerRequest) (params.ControllerInfo, error)) *MockJaasAPIClientAddControllerCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // AddGroup mocks base method.
-func (m *MockJaasAPIClient) AddGroup(req *params.AddGroupRequest) (params.AddGroupResponse, error) {
+func (m *MockJaasAPIClient) AddGroup(ctx context.Context, req *params.AddGroupRequest) (params.AddGroupResponse, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AddGroup", req)
+	ret := m.ctrl.Call(m, "AddGroup", ctx, req)
 	ret0, _ := ret[0].(params.AddGroupResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // AddGroup indicates an expected call of AddGroup.
-func (mr *MockJaasAPIClientMockRecorder) AddGroup(req any) *MockJaasAPIClientAddGroupCall {
+func (mr *MockJaasAPIClientMockRecorder) AddGroup(ctx, req any) *MockJaasAPIClientAddGroupCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddGroup", reflect.TypeOf((*MockJaasAPIClient)(nil).AddGroup), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddGroup", reflect.TypeOf((*MockJaasAPIClient)(nil).AddGroup), ctx, req)
 	return &MockJaasAPIClientAddGroupCall{Call: call}
 }
 
@@ -2400,30 +2400,30 @@ func (c *MockJaasAPIClientAddGroupCall) Return(arg0 params.AddGroupResponse, arg
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientAddGroupCall) Do(f func(*params.AddGroupRequest) (params.AddGroupResponse, error)) *MockJaasAPIClientAddGroupCall {
+func (c *MockJaasAPIClientAddGroupCall) Do(f func(context.Context, *params.AddGroupRequest) (params.AddGroupResponse, error)) *MockJaasAPIClientAddGroupCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientAddGroupCall) DoAndReturn(f func(*params.AddGroupRequest) (params.AddGroupResponse, error)) *MockJaasAPIClientAddGroupCall {
+func (c *MockJaasAPIClientAddGroupCall) DoAndReturn(f func(context.Context, *params.AddGroupRequest) (params.AddGroupResponse, error)) *MockJaasAPIClientAddGroupCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // AddModelToController mocks base method.
-func (m *MockJaasAPIClient) AddModelToController(req *params.AddModelToControllerRequest) (params0.ModelInfo, error) {
+func (m *MockJaasAPIClient) AddModelToController(ctx context.Context, req *params.AddModelToControllerRequest) (params0.ModelInfo, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AddModelToController", req)
+	ret := m.ctrl.Call(m, "AddModelToController", ctx, req)
 	ret0, _ := ret[0].(params0.ModelInfo)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // AddModelToController indicates an expected call of AddModelToController.
-func (mr *MockJaasAPIClientMockRecorder) AddModelToController(req any) *MockJaasAPIClientAddModelToControllerCall {
+func (mr *MockJaasAPIClientMockRecorder) AddModelToController(ctx, req any) *MockJaasAPIClientAddModelToControllerCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddModelToController", reflect.TypeOf((*MockJaasAPIClient)(nil).AddModelToController), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddModelToController", reflect.TypeOf((*MockJaasAPIClient)(nil).AddModelToController), ctx, req)
 	return &MockJaasAPIClientAddModelToControllerCall{Call: call}
 }
 
@@ -2439,29 +2439,29 @@ func (c *MockJaasAPIClientAddModelToControllerCall) Return(arg0 params0.ModelInf
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientAddModelToControllerCall) Do(f func(*params.AddModelToControllerRequest) (params0.ModelInfo, error)) *MockJaasAPIClientAddModelToControllerCall {
+func (c *MockJaasAPIClientAddModelToControllerCall) Do(f func(context.Context, *params.AddModelToControllerRequest) (params0.ModelInfo, error)) *MockJaasAPIClientAddModelToControllerCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientAddModelToControllerCall) DoAndReturn(f func(*params.AddModelToControllerRequest) (params0.ModelInfo, error)) *MockJaasAPIClientAddModelToControllerCall {
+func (c *MockJaasAPIClientAddModelToControllerCall) DoAndReturn(f func(context.Context, *params.AddModelToControllerRequest) (params0.ModelInfo, error)) *MockJaasAPIClientAddModelToControllerCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // AddRelation mocks base method.
-func (m *MockJaasAPIClient) AddRelation(req *params.AddRelationRequest) error {
+func (m *MockJaasAPIClient) AddRelation(ctx context.Context, req *params.AddRelationRequest) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AddRelation", req)
+	ret := m.ctrl.Call(m, "AddRelation", ctx, req)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // AddRelation indicates an expected call of AddRelation.
-func (mr *MockJaasAPIClientMockRecorder) AddRelation(req any) *MockJaasAPIClientAddRelationCall {
+func (mr *MockJaasAPIClientMockRecorder) AddRelation(ctx, req any) *MockJaasAPIClientAddRelationCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddRelation", reflect.TypeOf((*MockJaasAPIClient)(nil).AddRelation), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddRelation", reflect.TypeOf((*MockJaasAPIClient)(nil).AddRelation), ctx, req)
 	return &MockJaasAPIClientAddRelationCall{Call: call}
 }
 
@@ -2477,30 +2477,30 @@ func (c *MockJaasAPIClientAddRelationCall) Return(arg0 error) *MockJaasAPIClient
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientAddRelationCall) Do(f func(*params.AddRelationRequest) error) *MockJaasAPIClientAddRelationCall {
+func (c *MockJaasAPIClientAddRelationCall) Do(f func(context.Context, *params.AddRelationRequest) error) *MockJaasAPIClientAddRelationCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientAddRelationCall) DoAndReturn(f func(*params.AddRelationRequest) error) *MockJaasAPIClientAddRelationCall {
+func (c *MockJaasAPIClientAddRelationCall) DoAndReturn(f func(context.Context, *params.AddRelationRequest) error) *MockJaasAPIClientAddRelationCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // AddRole mocks base method.
-func (m *MockJaasAPIClient) AddRole(req *params.AddRoleRequest) (params.AddRoleResponse, error) {
+func (m *MockJaasAPIClient) AddRole(ctx context.Context, req *params.AddRoleRequest) (params.AddRoleResponse, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AddRole", req)
+	ret := m.ctrl.Call(m, "AddRole", ctx, req)
 	ret0, _ := ret[0].(params.AddRoleResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // AddRole indicates an expected call of AddRole.
-func (mr *MockJaasAPIClientMockRecorder) AddRole(req any) *MockJaasAPIClientAddRoleCall {
+func (mr *MockJaasAPIClientMockRecorder) AddRole(ctx, req any) *MockJaasAPIClientAddRoleCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddRole", reflect.TypeOf((*MockJaasAPIClient)(nil).AddRole), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddRole", reflect.TypeOf((*MockJaasAPIClient)(nil).AddRole), ctx, req)
 	return &MockJaasAPIClientAddRoleCall{Call: call}
 }
 
@@ -2516,30 +2516,69 @@ func (c *MockJaasAPIClientAddRoleCall) Return(arg0 params.AddRoleResponse, arg1 
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientAddRoleCall) Do(f func(*params.AddRoleRequest) (params.AddRoleResponse, error)) *MockJaasAPIClientAddRoleCall {
+func (c *MockJaasAPIClientAddRoleCall) Do(f func(context.Context, *params.AddRoleRequest) (params.AddRoleResponse, error)) *MockJaasAPIClientAddRoleCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientAddRoleCall) DoAndReturn(f func(*params.AddRoleRequest) (params.AddRoleResponse, error)) *MockJaasAPIClientAddRoleCall {
+func (c *MockJaasAPIClientAddRoleCall) DoAndReturn(f func(context.Context, *params.AddRoleRequest) (params.AddRoleResponse, error)) *MockJaasAPIClientAddRoleCall {
+	c.Call = c.Call.DoAndReturn(f)
+	return c
+}
+
+// FilterControllers mocks base method.
+func (m *MockJaasAPIClient) FilterControllers(ctx context.Context, req *params.ListControllersRequest) ([]params.ControllerInfo, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FilterControllers", ctx, req)
+	ret0, _ := ret[0].([]params.ControllerInfo)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FilterControllers indicates an expected call of FilterControllers.
+func (mr *MockJaasAPIClientMockRecorder) FilterControllers(ctx, req any) *MockJaasAPIClientFilterControllersCall {
+	mr.mock.ctrl.T.Helper()
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FilterControllers", reflect.TypeOf((*MockJaasAPIClient)(nil).FilterControllers), ctx, req)
+	return &MockJaasAPIClientFilterControllersCall{Call: call}
+}
+
+// MockJaasAPIClientFilterControllersCall wrap *gomock.Call
+type MockJaasAPIClientFilterControllersCall struct {
+	*gomock.Call
+}
+
+// Return rewrite *gomock.Call.Return
+func (c *MockJaasAPIClientFilterControllersCall) Return(arg0 []params.ControllerInfo, arg1 error) *MockJaasAPIClientFilterControllersCall {
+	c.Call = c.Call.Return(arg0, arg1)
+	return c
+}
+
+// Do rewrite *gomock.Call.Do
+func (c *MockJaasAPIClientFilterControllersCall) Do(f func(context.Context, *params.ListControllersRequest) ([]params.ControllerInfo, error)) *MockJaasAPIClientFilterControllersCall {
+	c.Call = c.Call.Do(f)
+	return c
+}
+
+// DoAndReturn rewrite *gomock.Call.DoAndReturn
+func (c *MockJaasAPIClientFilterControllersCall) DoAndReturn(f func(context.Context, *params.ListControllersRequest) ([]params.ControllerInfo, error)) *MockJaasAPIClientFilterControllersCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // GetGroup mocks base method.
-func (m *MockJaasAPIClient) GetGroup(req *params.GetGroupRequest) (params.GetGroupResponse, error) {
+func (m *MockJaasAPIClient) GetGroup(ctx context.Context, req *params.GetGroupRequest) (params.GetGroupResponse, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetGroup", req)
+	ret := m.ctrl.Call(m, "GetGroup", ctx, req)
 	ret0, _ := ret[0].(params.GetGroupResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetGroup indicates an expected call of GetGroup.
-func (mr *MockJaasAPIClientMockRecorder) GetGroup(req any) *MockJaasAPIClientGetGroupCall {
+func (mr *MockJaasAPIClientMockRecorder) GetGroup(ctx, req any) *MockJaasAPIClientGetGroupCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGroup", reflect.TypeOf((*MockJaasAPIClient)(nil).GetGroup), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetGroup", reflect.TypeOf((*MockJaasAPIClient)(nil).GetGroup), ctx, req)
 	return &MockJaasAPIClientGetGroupCall{Call: call}
 }
 
@@ -2555,30 +2594,30 @@ func (c *MockJaasAPIClientGetGroupCall) Return(arg0 params.GetGroupResponse, arg
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientGetGroupCall) Do(f func(*params.GetGroupRequest) (params.GetGroupResponse, error)) *MockJaasAPIClientGetGroupCall {
+func (c *MockJaasAPIClientGetGroupCall) Do(f func(context.Context, *params.GetGroupRequest) (params.GetGroupResponse, error)) *MockJaasAPIClientGetGroupCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientGetGroupCall) DoAndReturn(f func(*params.GetGroupRequest) (params.GetGroupResponse, error)) *MockJaasAPIClientGetGroupCall {
+func (c *MockJaasAPIClientGetGroupCall) DoAndReturn(f func(context.Context, *params.GetGroupRequest) (params.GetGroupResponse, error)) *MockJaasAPIClientGetGroupCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // GetRole mocks base method.
-func (m *MockJaasAPIClient) GetRole(req *params.GetRoleRequest) (params.GetRoleResponse, error) {
+func (m *MockJaasAPIClient) GetRole(ctx context.Context, req *params.GetRoleRequest) (params.GetRoleResponse, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetRole", req)
+	ret := m.ctrl.Call(m, "GetRole", ctx, req)
 	ret0, _ := ret[0].(params.GetRoleResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GetRole indicates an expected call of GetRole.
-func (mr *MockJaasAPIClientMockRecorder) GetRole(req any) *MockJaasAPIClientGetRoleCall {
+func (mr *MockJaasAPIClientMockRecorder) GetRole(ctx, req any) *MockJaasAPIClientGetRoleCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRole", reflect.TypeOf((*MockJaasAPIClient)(nil).GetRole), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRole", reflect.TypeOf((*MockJaasAPIClient)(nil).GetRole), ctx, req)
 	return &MockJaasAPIClientGetRoleCall{Call: call}
 }
 
@@ -2594,30 +2633,30 @@ func (c *MockJaasAPIClientGetRoleCall) Return(arg0 params.GetRoleResponse, arg1 
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientGetRoleCall) Do(f func(*params.GetRoleRequest) (params.GetRoleResponse, error)) *MockJaasAPIClientGetRoleCall {
+func (c *MockJaasAPIClientGetRoleCall) Do(f func(context.Context, *params.GetRoleRequest) (params.GetRoleResponse, error)) *MockJaasAPIClientGetRoleCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientGetRoleCall) DoAndReturn(f func(*params.GetRoleRequest) (params.GetRoleResponse, error)) *MockJaasAPIClientGetRoleCall {
+func (c *MockJaasAPIClientGetRoleCall) DoAndReturn(f func(context.Context, *params.GetRoleRequest) (params.GetRoleResponse, error)) *MockJaasAPIClientGetRoleCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // ListControllers mocks base method.
-func (m *MockJaasAPIClient) ListControllers() ([]params.ControllerInfo, error) {
+func (m *MockJaasAPIClient) ListControllers(ctx context.Context) ([]params.ControllerInfo, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListControllers")
+	ret := m.ctrl.Call(m, "ListControllers", ctx)
 	ret0, _ := ret[0].([]params.ControllerInfo)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ListControllers indicates an expected call of ListControllers.
-func (mr *MockJaasAPIClientMockRecorder) ListControllers() *MockJaasAPIClientListControllersCall {
+func (mr *MockJaasAPIClientMockRecorder) ListControllers(ctx any) *MockJaasAPIClientListControllersCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListControllers", reflect.TypeOf((*MockJaasAPIClient)(nil).ListControllers))
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListControllers", reflect.TypeOf((*MockJaasAPIClient)(nil).ListControllers), ctx)
 	return &MockJaasAPIClientListControllersCall{Call: call}
 }
 
@@ -2633,30 +2672,30 @@ func (c *MockJaasAPIClientListControllersCall) Return(arg0 []params.ControllerIn
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientListControllersCall) Do(f func() ([]params.ControllerInfo, error)) *MockJaasAPIClientListControllersCall {
+func (c *MockJaasAPIClientListControllersCall) Do(f func(context.Context) ([]params.ControllerInfo, error)) *MockJaasAPIClientListControllersCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientListControllersCall) DoAndReturn(f func() ([]params.ControllerInfo, error)) *MockJaasAPIClientListControllersCall {
+func (c *MockJaasAPIClientListControllersCall) DoAndReturn(f func(context.Context) ([]params.ControllerInfo, error)) *MockJaasAPIClientListControllersCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // ListRelationshipTuples mocks base method.
-func (m *MockJaasAPIClient) ListRelationshipTuples(req *params.ListRelationshipTuplesRequest) (*params.ListRelationshipTuplesResponse, error) {
+func (m *MockJaasAPIClient) ListRelationshipTuples(ctx context.Context, req *params.ListRelationshipTuplesRequest) (*params.ListRelationshipTuplesResponse, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListRelationshipTuples", req)
+	ret := m.ctrl.Call(m, "ListRelationshipTuples", ctx, req)
 	ret0, _ := ret[0].(*params.ListRelationshipTuplesResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ListRelationshipTuples indicates an expected call of ListRelationshipTuples.
-func (mr *MockJaasAPIClientMockRecorder) ListRelationshipTuples(req any) *MockJaasAPIClientListRelationshipTuplesCall {
+func (mr *MockJaasAPIClientMockRecorder) ListRelationshipTuples(ctx, req any) *MockJaasAPIClientListRelationshipTuplesCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRelationshipTuples", reflect.TypeOf((*MockJaasAPIClient)(nil).ListRelationshipTuples), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRelationshipTuples", reflect.TypeOf((*MockJaasAPIClient)(nil).ListRelationshipTuples), ctx, req)
 	return &MockJaasAPIClientListRelationshipTuplesCall{Call: call}
 }
 
@@ -2672,29 +2711,29 @@ func (c *MockJaasAPIClientListRelationshipTuplesCall) Return(arg0 *params.ListRe
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientListRelationshipTuplesCall) Do(f func(*params.ListRelationshipTuplesRequest) (*params.ListRelationshipTuplesResponse, error)) *MockJaasAPIClientListRelationshipTuplesCall {
+func (c *MockJaasAPIClientListRelationshipTuplesCall) Do(f func(context.Context, *params.ListRelationshipTuplesRequest) (*params.ListRelationshipTuplesResponse, error)) *MockJaasAPIClientListRelationshipTuplesCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientListRelationshipTuplesCall) DoAndReturn(f func(*params.ListRelationshipTuplesRequest) (*params.ListRelationshipTuplesResponse, error)) *MockJaasAPIClientListRelationshipTuplesCall {
+func (c *MockJaasAPIClientListRelationshipTuplesCall) DoAndReturn(f func(context.Context, *params.ListRelationshipTuplesRequest) (*params.ListRelationshipTuplesResponse, error)) *MockJaasAPIClientListRelationshipTuplesCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // RemoveCloudFromController mocks base method.
-func (m *MockJaasAPIClient) RemoveCloudFromController(req *params.RemoveCloudFromControllerRequest) error {
+func (m *MockJaasAPIClient) RemoveCloudFromController(ctx context.Context, req *params.RemoveCloudFromControllerRequest) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RemoveCloudFromController", req)
+	ret := m.ctrl.Call(m, "RemoveCloudFromController", ctx, req)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // RemoveCloudFromController indicates an expected call of RemoveCloudFromController.
-func (mr *MockJaasAPIClientMockRecorder) RemoveCloudFromController(req any) *MockJaasAPIClientRemoveCloudFromControllerCall {
+func (mr *MockJaasAPIClientMockRecorder) RemoveCloudFromController(ctx, req any) *MockJaasAPIClientRemoveCloudFromControllerCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveCloudFromController", reflect.TypeOf((*MockJaasAPIClient)(nil).RemoveCloudFromController), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveCloudFromController", reflect.TypeOf((*MockJaasAPIClient)(nil).RemoveCloudFromController), ctx, req)
 	return &MockJaasAPIClientRemoveCloudFromControllerCall{Call: call}
 }
 
@@ -2710,30 +2749,30 @@ func (c *MockJaasAPIClientRemoveCloudFromControllerCall) Return(arg0 error) *Moc
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientRemoveCloudFromControllerCall) Do(f func(*params.RemoveCloudFromControllerRequest) error) *MockJaasAPIClientRemoveCloudFromControllerCall {
+func (c *MockJaasAPIClientRemoveCloudFromControllerCall) Do(f func(context.Context, *params.RemoveCloudFromControllerRequest) error) *MockJaasAPIClientRemoveCloudFromControllerCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientRemoveCloudFromControllerCall) DoAndReturn(f func(*params.RemoveCloudFromControllerRequest) error) *MockJaasAPIClientRemoveCloudFromControllerCall {
+func (c *MockJaasAPIClientRemoveCloudFromControllerCall) DoAndReturn(f func(context.Context, *params.RemoveCloudFromControllerRequest) error) *MockJaasAPIClientRemoveCloudFromControllerCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // RemoveController mocks base method.
-func (m *MockJaasAPIClient) RemoveController(req *params.RemoveControllerRequest) (params.ControllerInfo, error) {
+func (m *MockJaasAPIClient) RemoveController(ctx context.Context, req *params.RemoveControllerRequest) (params.ControllerInfo, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RemoveController", req)
+	ret := m.ctrl.Call(m, "RemoveController", ctx, req)
 	ret0, _ := ret[0].(params.ControllerInfo)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // RemoveController indicates an expected call of RemoveController.
-func (mr *MockJaasAPIClientMockRecorder) RemoveController(req any) *MockJaasAPIClientRemoveControllerCall {
+func (mr *MockJaasAPIClientMockRecorder) RemoveController(ctx, req any) *MockJaasAPIClientRemoveControllerCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveController", reflect.TypeOf((*MockJaasAPIClient)(nil).RemoveController), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveController", reflect.TypeOf((*MockJaasAPIClient)(nil).RemoveController), ctx, req)
 	return &MockJaasAPIClientRemoveControllerCall{Call: call}
 }
 
@@ -2749,29 +2788,29 @@ func (c *MockJaasAPIClientRemoveControllerCall) Return(arg0 params.ControllerInf
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientRemoveControllerCall) Do(f func(*params.RemoveControllerRequest) (params.ControllerInfo, error)) *MockJaasAPIClientRemoveControllerCall {
+func (c *MockJaasAPIClientRemoveControllerCall) Do(f func(context.Context, *params.RemoveControllerRequest) (params.ControllerInfo, error)) *MockJaasAPIClientRemoveControllerCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientRemoveControllerCall) DoAndReturn(f func(*params.RemoveControllerRequest) (params.ControllerInfo, error)) *MockJaasAPIClientRemoveControllerCall {
+func (c *MockJaasAPIClientRemoveControllerCall) DoAndReturn(f func(context.Context, *params.RemoveControllerRequest) (params.ControllerInfo, error)) *MockJaasAPIClientRemoveControllerCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // RemoveGroup mocks base method.
-func (m *MockJaasAPIClient) RemoveGroup(req *params.RemoveGroupRequest) error {
+func (m *MockJaasAPIClient) RemoveGroup(ctx context.Context, req *params.RemoveGroupRequest) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RemoveGroup", req)
+	ret := m.ctrl.Call(m, "RemoveGroup", ctx, req)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // RemoveGroup indicates an expected call of RemoveGroup.
-func (mr *MockJaasAPIClientMockRecorder) RemoveGroup(req any) *MockJaasAPIClientRemoveGroupCall {
+func (mr *MockJaasAPIClientMockRecorder) RemoveGroup(ctx, req any) *MockJaasAPIClientRemoveGroupCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveGroup", reflect.TypeOf((*MockJaasAPIClient)(nil).RemoveGroup), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveGroup", reflect.TypeOf((*MockJaasAPIClient)(nil).RemoveGroup), ctx, req)
 	return &MockJaasAPIClientRemoveGroupCall{Call: call}
 }
 
@@ -2787,29 +2826,29 @@ func (c *MockJaasAPIClientRemoveGroupCall) Return(arg0 error) *MockJaasAPIClient
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientRemoveGroupCall) Do(f func(*params.RemoveGroupRequest) error) *MockJaasAPIClientRemoveGroupCall {
+func (c *MockJaasAPIClientRemoveGroupCall) Do(f func(context.Context, *params.RemoveGroupRequest) error) *MockJaasAPIClientRemoveGroupCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientRemoveGroupCall) DoAndReturn(f func(*params.RemoveGroupRequest) error) *MockJaasAPIClientRemoveGroupCall {
+func (c *MockJaasAPIClientRemoveGroupCall) DoAndReturn(f func(context.Context, *params.RemoveGroupRequest) error) *MockJaasAPIClientRemoveGroupCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // RemoveRelation mocks base method.
-func (m *MockJaasAPIClient) RemoveRelation(req *params.RemoveRelationRequest) error {
+func (m *MockJaasAPIClient) RemoveRelation(ctx context.Context, req *params.RemoveRelationRequest) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RemoveRelation", req)
+	ret := m.ctrl.Call(m, "RemoveRelation", ctx, req)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // RemoveRelation indicates an expected call of RemoveRelation.
-func (mr *MockJaasAPIClientMockRecorder) RemoveRelation(req any) *MockJaasAPIClientRemoveRelationCall {
+func (mr *MockJaasAPIClientMockRecorder) RemoveRelation(ctx, req any) *MockJaasAPIClientRemoveRelationCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveRelation", reflect.TypeOf((*MockJaasAPIClient)(nil).RemoveRelation), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveRelation", reflect.TypeOf((*MockJaasAPIClient)(nil).RemoveRelation), ctx, req)
 	return &MockJaasAPIClientRemoveRelationCall{Call: call}
 }
 
@@ -2825,29 +2864,29 @@ func (c *MockJaasAPIClientRemoveRelationCall) Return(arg0 error) *MockJaasAPICli
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientRemoveRelationCall) Do(f func(*params.RemoveRelationRequest) error) *MockJaasAPIClientRemoveRelationCall {
+func (c *MockJaasAPIClientRemoveRelationCall) Do(f func(context.Context, *params.RemoveRelationRequest) error) *MockJaasAPIClientRemoveRelationCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientRemoveRelationCall) DoAndReturn(f func(*params.RemoveRelationRequest) error) *MockJaasAPIClientRemoveRelationCall {
+func (c *MockJaasAPIClientRemoveRelationCall) DoAndReturn(f func(context.Context, *params.RemoveRelationRequest) error) *MockJaasAPIClientRemoveRelationCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // RemoveRole mocks base method.
-func (m *MockJaasAPIClient) RemoveRole(req *params.RemoveRoleRequest) error {
+func (m *MockJaasAPIClient) RemoveRole(ctx context.Context, req *params.RemoveRoleRequest) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RemoveRole", req)
+	ret := m.ctrl.Call(m, "RemoveRole", ctx, req)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // RemoveRole indicates an expected call of RemoveRole.
-func (mr *MockJaasAPIClientMockRecorder) RemoveRole(req any) *MockJaasAPIClientRemoveRoleCall {
+func (mr *MockJaasAPIClientMockRecorder) RemoveRole(ctx, req any) *MockJaasAPIClientRemoveRoleCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveRole", reflect.TypeOf((*MockJaasAPIClient)(nil).RemoveRole), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveRole", reflect.TypeOf((*MockJaasAPIClient)(nil).RemoveRole), ctx, req)
 	return &MockJaasAPIClientRemoveRoleCall{Call: call}
 }
 
@@ -2863,29 +2902,29 @@ func (c *MockJaasAPIClientRemoveRoleCall) Return(arg0 error) *MockJaasAPIClientR
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientRemoveRoleCall) Do(f func(*params.RemoveRoleRequest) error) *MockJaasAPIClientRemoveRoleCall {
+func (c *MockJaasAPIClientRemoveRoleCall) Do(f func(context.Context, *params.RemoveRoleRequest) error) *MockJaasAPIClientRemoveRoleCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientRemoveRoleCall) DoAndReturn(f func(*params.RemoveRoleRequest) error) *MockJaasAPIClientRemoveRoleCall {
+func (c *MockJaasAPIClientRemoveRoleCall) DoAndReturn(f func(context.Context, *params.RemoveRoleRequest) error) *MockJaasAPIClientRemoveRoleCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // RenameGroup mocks base method.
-func (m *MockJaasAPIClient) RenameGroup(req *params.RenameGroupRequest) error {
+func (m *MockJaasAPIClient) RenameGroup(ctx context.Context, req *params.RenameGroupRequest) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RenameGroup", req)
+	ret := m.ctrl.Call(m, "RenameGroup", ctx, req)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // RenameGroup indicates an expected call of RenameGroup.
-func (mr *MockJaasAPIClientMockRecorder) RenameGroup(req any) *MockJaasAPIClientRenameGroupCall {
+func (mr *MockJaasAPIClientMockRecorder) RenameGroup(ctx, req any) *MockJaasAPIClientRenameGroupCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RenameGroup", reflect.TypeOf((*MockJaasAPIClient)(nil).RenameGroup), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RenameGroup", reflect.TypeOf((*MockJaasAPIClient)(nil).RenameGroup), ctx, req)
 	return &MockJaasAPIClientRenameGroupCall{Call: call}
 }
 
@@ -2901,29 +2940,29 @@ func (c *MockJaasAPIClientRenameGroupCall) Return(arg0 error) *MockJaasAPIClient
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientRenameGroupCall) Do(f func(*params.RenameGroupRequest) error) *MockJaasAPIClientRenameGroupCall {
+func (c *MockJaasAPIClientRenameGroupCall) Do(f func(context.Context, *params.RenameGroupRequest) error) *MockJaasAPIClientRenameGroupCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientRenameGroupCall) DoAndReturn(f func(*params.RenameGroupRequest) error) *MockJaasAPIClientRenameGroupCall {
+func (c *MockJaasAPIClientRenameGroupCall) DoAndReturn(f func(context.Context, *params.RenameGroupRequest) error) *MockJaasAPIClientRenameGroupCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // RenameRole mocks base method.
-func (m *MockJaasAPIClient) RenameRole(req *params.RenameRoleRequest) error {
+func (m *MockJaasAPIClient) RenameRole(ctx context.Context, req *params.RenameRoleRequest) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RenameRole", req)
+	ret := m.ctrl.Call(m, "RenameRole", ctx, req)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // RenameRole indicates an expected call of RenameRole.
-func (mr *MockJaasAPIClientMockRecorder) RenameRole(req any) *MockJaasAPIClientRenameRoleCall {
+func (mr *MockJaasAPIClientMockRecorder) RenameRole(ctx, req any) *MockJaasAPIClientRenameRoleCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RenameRole", reflect.TypeOf((*MockJaasAPIClient)(nil).RenameRole), req)
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RenameRole", reflect.TypeOf((*MockJaasAPIClient)(nil).RenameRole), ctx, req)
 	return &MockJaasAPIClientRenameRoleCall{Call: call}
 }
 
@@ -2939,13 +2978,13 @@ func (c *MockJaasAPIClientRenameRoleCall) Return(arg0 error) *MockJaasAPIClientR
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockJaasAPIClientRenameRoleCall) Do(f func(*params.RenameRoleRequest) error) *MockJaasAPIClientRenameRoleCall {
+func (c *MockJaasAPIClientRenameRoleCall) Do(f func(context.Context, *params.RenameRoleRequest) error) *MockJaasAPIClientRenameRoleCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockJaasAPIClientRenameRoleCall) DoAndReturn(f func(*params.RenameRoleRequest) error) *MockJaasAPIClientRenameRoleCall {
+func (c *MockJaasAPIClientRenameRoleCall) DoAndReturn(f func(context.Context, *params.RenameRoleRequest) error) *MockJaasAPIClientRenameRoleCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }

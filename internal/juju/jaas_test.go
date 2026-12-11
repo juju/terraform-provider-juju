@@ -8,8 +8,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/canonical/jimm-go-sdk/v3/api/params"
+	"github.com/canonical/jimm-go-sdk/v4/api/params"
 	"github.com/juju/juju/api"
+	jujuparams "github.com/juju/juju/rpc/params"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 )
@@ -49,6 +50,7 @@ func (s *JaasSuite) TestAddRelations() {
 	}
 
 	s.mockJaasClient.EXPECT().AddRelation(
+		gomock.Any(),
 		&req,
 	).Return(nil)
 
@@ -77,6 +79,7 @@ func (s *JaasSuite) TestDeleteRelations() {
 	}
 
 	s.mockJaasClient.EXPECT().RemoveRelation(
+		gomock.Any(),
 		&req,
 	).Return(nil)
 
@@ -104,6 +107,7 @@ func (s *JaasSuite) TestReadRelations() {
 		ContinuationToken: "token",
 	}
 	s.mockJaasClient.EXPECT().ListRelationshipTuples(
+		gomock.Any(),
 		req,
 	).Return(respWithToken, nil)
 	// 2nd request/response has the previous token in the request and no token in the response, indicating all pages have been consumed.
@@ -113,6 +117,7 @@ func (s *JaasSuite) TestReadRelations() {
 		ContinuationToken: "",
 	}
 	s.mockJaasClient.EXPECT().ListRelationshipTuples(
+		gomock.Any(),
 		reqWithToken,
 	).Return(respWithoutToken, nil)
 
@@ -140,7 +145,7 @@ func (s *JaasSuite) TestReadRelationsCancelledContext() {
 		Tuples:            []params.RelationshipTuple{toAPITuple(tuple)},
 		ContinuationToken: "token",
 	}
-	s.mockJaasClient.EXPECT().ListRelationshipTuples(req).Return(respWithToken, nil)
+	s.mockJaasClient.EXPECT().ListRelationshipTuples(gomock.Any(), req).Return(respWithToken, nil)
 
 	expectedErr := errors.New("context canceled")
 	ctx := context.Background()
@@ -160,7 +165,7 @@ func (s *JaasSuite) TestAddGroup() {
 	req := &params.AddGroupRequest{Name: name}
 	resp := params.AddGroupResponse{Group: params.Group{UUID: "uuid", Name: name}}
 
-	s.mockJaasClient.EXPECT().AddGroup(req).Return(resp, nil)
+	s.mockJaasClient.EXPECT().AddGroup(gomock.Any(), req).Return(resp, nil)
 
 	client := s.getJaasClient()
 	uuid, err := client.AddGroup(s.T().Context(), name)
@@ -176,7 +181,7 @@ func (s *JaasSuite) TestGetGroup() {
 
 	req := &params.GetGroupRequest{UUID: uuid}
 	resp := params.GetGroupResponse{Group: params.Group{UUID: uuid, Name: name}}
-	s.mockJaasClient.EXPECT().GetGroup(req).Return(resp, nil)
+	s.mockJaasClient.EXPECT().GetGroup(gomock.Any(), req).Return(resp, nil)
 
 	client := s.getJaasClient()
 	gotGroup, err := client.ReadGroupByUUID(s.T().Context(), uuid)
@@ -190,7 +195,7 @@ func (s *JaasSuite) TestGetGroupNotFound() {
 	uuid := "uuid"
 
 	req := &params.GetGroupRequest{UUID: uuid}
-	s.mockJaasClient.EXPECT().GetGroup(req).Return(params.GetGroupResponse{}, errors.New("group not found"))
+	s.mockJaasClient.EXPECT().GetGroup(gomock.Any(), req).Return(params.GetGroupResponse{}, errors.New("group not found"))
 
 	client := s.getJaasClient()
 	gotGroup, err := client.ReadGroupByUUID(s.T().Context(), uuid)
@@ -204,7 +209,7 @@ func (s *JaasSuite) TestRenameGroup() {
 	name := "name"
 	newName := "new-name"
 	req := &params.RenameGroupRequest{Name: name, NewName: newName}
-	s.mockJaasClient.EXPECT().RenameGroup(req).Return(nil)
+	s.mockJaasClient.EXPECT().RenameGroup(gomock.Any(), req).Return(nil)
 
 	client := s.getJaasClient()
 	err := client.RenameGroup(s.T().Context(), name, newName)
@@ -216,7 +221,7 @@ func (s *JaasSuite) TestRemoveGroup() {
 
 	name := "group"
 	req := &params.RemoveGroupRequest{Name: name}
-	s.mockJaasClient.EXPECT().RemoveGroup(req).Return(nil)
+	s.mockJaasClient.EXPECT().RemoveGroup(gomock.Any(), req).Return(nil)
 
 	client := s.getJaasClient()
 	err := client.RemoveGroup(s.T().Context(), name)
@@ -230,7 +235,7 @@ func (s *JaasSuite) TestAddRole() {
 	req := &params.AddRoleRequest{Name: name}
 	resp := params.AddRoleResponse{Role: params.Role{UUID: "uuid", Name: name}}
 
-	s.mockJaasClient.EXPECT().AddRole(req).Return(resp, nil)
+	s.mockJaasClient.EXPECT().AddRole(gomock.Any(), req).Return(resp, nil)
 
 	client := s.getJaasClient()
 	uuid, err := client.AddRole(s.T().Context(), name)
@@ -250,7 +255,7 @@ func (s *JaasSuite) TestAddController() {
 	}
 	resp := params.ControllerInfo{Name: req.Name, UUID: req.UUID, PublicAddress: req.PublicAddress}
 
-	s.mockJaasClient.EXPECT().AddController(req).Return(resp, nil)
+	s.mockJaasClient.EXPECT().AddController(gomock.Any(), req).Return(resp, nil)
 
 	client := s.getJaasClient()
 	info, err := client.AddController(s.T().Context(), req)
@@ -270,7 +275,7 @@ func (s *JaasSuite) TestAddControllerError() {
 	}
 	expectedErr := errors.New("failed to add controller")
 
-	s.mockJaasClient.EXPECT().AddController(req).Return(params.ControllerInfo{}, expectedErr)
+	s.mockJaasClient.EXPECT().AddController(gomock.Any(), req).Return(params.ControllerInfo{}, expectedErr)
 
 	client := s.getJaasClient()
 	_, err := client.AddController(s.T().Context(), req)
@@ -284,7 +289,7 @@ func (s *JaasSuite) TestRemoveController() {
 	req := &params.RemoveControllerRequest{Name: "name", Force: true}
 	resp := params.ControllerInfo{Name: req.Name, UUID: "uuid"}
 
-	s.mockJaasClient.EXPECT().RemoveController(req).Return(resp, nil)
+	s.mockJaasClient.EXPECT().RemoveController(gomock.Any(), req).Return(resp, nil)
 
 	client := s.getJaasClient()
 	info, err := client.RemoveController(s.T().Context(), req)
@@ -298,12 +303,55 @@ func (s *JaasSuite) TestRemoveControllerError() {
 	req := &params.RemoveControllerRequest{Name: "name", Force: true}
 	expectedErr := errors.New("failed to remove controller")
 
-	s.mockJaasClient.EXPECT().RemoveController(req).Return(params.ControllerInfo{}, expectedErr)
+	s.mockJaasClient.EXPECT().RemoveController(gomock.Any(), req).Return(params.ControllerInfo{}, expectedErr)
 
 	client := s.getJaasClient()
 	_, err := client.RemoveController(s.T().Context(), req)
 	s.Require().Error(err)
 	s.Assert().Equal(expectedErr, err)
+}
+
+func (s *JaasSuite) TestListAvailableControllers() {
+	defer s.setupMocks(s.T()).Finish()
+
+	req := &params.ListControllersRequest{
+		CloudTag:    "cloud-aws",
+		CloudRegion: "eu-west-1",
+		Version:     "4.1",
+		Status:      "available",
+		OrderBy:     "name:asc",
+	}
+	resp := []params.ControllerInfo{{Name: "controller-1"}, {Name: "controller-2"}}
+	s.mockJaasClient.EXPECT().FilterControllers(gomock.Any(), req).Return(resp, nil)
+
+	client := s.getJaasClient()
+	controllers, err := client.ListAvailableControllers(s.T().Context(), "aws", "eu-west-1", "4.1", "name:asc")
+	s.Require().NoError(err)
+	s.Require().Equal(resp, controllers)
+}
+
+func (s *JaasSuite) TestListAvailableControllersEmpty() {
+	defer s.setupMocks(s.T()).Finish()
+
+	s.mockJaasClient.EXPECT().FilterControllers(gomock.Any(), gomock.Any()).Return([]params.ControllerInfo{}, nil)
+
+	client := s.getJaasClient()
+	controllers, err := client.ListAvailableControllers(s.T().Context(), "aws", "eu-west-1", "4", "")
+	s.Require().NoError(err)
+	s.Require().Empty(controllers)
+}
+
+func (s *JaasSuite) TestListAvailableControllersNotSupported() {
+	defer s.setupMocks(s.T()).Finish()
+
+	s.mockJaasClient.EXPECT().FilterControllers(gomock.Any(), gomock.Any()).Return(nil, &jujuparams.Error{
+		Message: `unknown method "ListControllers" at version 5 for facade type "JIMM"`,
+		Code:    jujuparams.CodeNotImplemented,
+	})
+
+	client := s.getJaasClient()
+	_, err := client.ListAvailableControllers(s.T().Context(), "aws", "eu-west-1", "4", "")
+	s.Require().EqualError(err, "JAAS does not support controller filtering, upgrade JIMM to a version with JIMM facade version 5")
 }
 
 func (s *JaasSuite) TestGetRole() {
@@ -314,7 +362,7 @@ func (s *JaasSuite) TestGetRole() {
 
 	req := &params.GetRoleRequest{UUID: uuid}
 	resp := params.GetRoleResponse{Role: params.Role{UUID: uuid, Name: name}}
-	s.mockJaasClient.EXPECT().GetRole(req).Return(resp, nil)
+	s.mockJaasClient.EXPECT().GetRole(gomock.Any(), req).Return(resp, nil)
 
 	client := s.getJaasClient()
 	gotRole, err := client.ReadRoleByUUID(s.T().Context(), uuid)
@@ -328,7 +376,7 @@ func (s *JaasSuite) TestGetRoleNotFound() {
 	uuid := "uuid"
 
 	req := &params.GetRoleRequest{UUID: uuid}
-	s.mockJaasClient.EXPECT().GetRole(req).Return(params.GetRoleResponse{}, errors.New("role not found"))
+	s.mockJaasClient.EXPECT().GetRole(gomock.Any(), req).Return(params.GetRoleResponse{}, errors.New("role not found"))
 
 	client := s.getJaasClient()
 	gotRole, err := client.ReadRoleByUUID(s.T().Context(), uuid)
@@ -342,7 +390,7 @@ func (s *JaasSuite) TestRenameRole() {
 	name := "name"
 	newName := "new-name"
 	req := &params.RenameRoleRequest{Name: name, NewName: newName}
-	s.mockJaasClient.EXPECT().RenameRole(req).Return(nil)
+	s.mockJaasClient.EXPECT().RenameRole(gomock.Any(), req).Return(nil)
 
 	client := s.getJaasClient()
 	err := client.RenameRole(s.T().Context(), name, newName)
@@ -354,7 +402,7 @@ func (s *JaasSuite) TestRemoveRole() {
 
 	name := "role"
 	req := &params.RemoveRoleRequest{Name: name}
-	s.mockJaasClient.EXPECT().RemoveRole(req).Return(nil)
+	s.mockJaasClient.EXPECT().RemoveRole(gomock.Any(), req).Return(nil)
 
 	client := s.getJaasClient()
 	err := client.RemoveRole(s.T().Context(), name)
