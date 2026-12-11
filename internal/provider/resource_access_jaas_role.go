@@ -7,7 +7,7 @@ import (
 	"context"
 	"errors"
 
-	jimmnames "github.com/canonical/jimm-go-sdk/v3/names"
+	jimmnames "github.com/canonical/jimm-go-sdk/v4/names"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
