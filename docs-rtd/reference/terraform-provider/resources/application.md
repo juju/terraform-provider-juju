@@ -128,7 +128,7 @@ resource "juju_application" "this" {
 - `charm` (Block List) The charm installed from Charmhub. (see [below for nested schema](#nestedblock--charm))
 - `config` (Map of String) Application specific configuration. Must evaluate to a string, integer or boolean.
 - `constraints` (String) Constraints imposed on this application. Changing this value will cause the application to be destroyed and recreated by terraform. Multiple constraints can be provided as a space-separated list.
-- `endpoint_bindings` (Attributes Set) Configure endpoint bindings (see [below for nested schema](#nestedatt--endpoint_bindings))
+- `endpoint_bindings` (Attributes Set) Configure endpoint bindings. (see [below for nested schema](#nestedatt--endpoint_bindings))
 - `expose` (Block List) Makes an application publicly available over the network (see [below for nested schema](#nestedblock--expose))
 - `machines` (Set of String) Specify the target machines for the application's units. The number of machines in the set indicates the unit count for the application. Removing a machine from the set will remove the application's unit residing on it. `machines` is mutually exclusive with `units`.
 - `name` (String) A custom name for the application deployment. If empty, uses the charm's name.Changing this value will cause the application to be destroyed and recreated by terraform.
@@ -246,6 +246,70 @@ Read-Only:
 - `pool` (String) Name of the storage pool.
 - `size` (String) The size of each volume.
 
+## Endpoint bindings
+
+An [endpoint binding](https://documentation.ubuntu.com/juju/latest/howto/manage-applications/#change-space-bindings-for-an-application)
+ties an application endpoint to a network space. An endpoint uses its explicit
+binding when specified. Otherwise it uses the application default. Set the
+application default with a binding that omits `endpoint`. Without an
+application default, Juju uses the model's `default-space`, which falls back
+to `alpha`.
+
+### Planning and import
+
+Juju reports the effective space for each endpoint, not whether it was chosen
+explicitly. Terraform refresh keeps tracked bindings even when they match the
+default, and records the live space so drift remains visible. Bindings that are
+not in the configuration are recorded only when they differ from the applicable
+default.
+
+For example, with model default `alpha` and the following configuration already
+applied:
+
+```hcl
+endpoint_bindings = [
+  { space = "data" },
+  { endpoint = "valkey-client", space = "data" },
+]
+```
+
+If Juju still matches the configuration, `terraform plan` reports:
+
+```text
+No changes. Your infrastructure matches the configuration.
+```
+
+A fresh import records the application default `data` because it differs from
+`alpha`, but omits `valkey-client` because it matches the application default
+and is not in the configuration.
+
+### Changing the application default
+
+Change the application default from `data` to `public`, keeping
+`valkey-client` explicitly on `data`. The binding portion of the plan looks
+like this:
+
+```diff
+  # juju_application.valkey will be updated in-place
+  ~ resource "juju_application" "valkey" {
+      ~ endpoint_bindings = [
+          - {
+              - space = "data"
+            },
+          + {
+              + space = "public"
+            },
+            # (1 unchanged element hidden)
+        ]
+    }
+```
+
+On apply, `valkey-client` stays on `data`. An unspecified endpoint on the old
+default, such as `valkey-peers`, moves to `public` even though it has no line
+in the plan. Unspecified endpoints on other spaces stay where they are.
+
+Removing a named binding resets it to the application default. Removing the
+application default resets it to the model default.
 
 ## Note on Charm Updates
 Changing `charm.channel` or `charm.revision` on an existing `juju_application` triggers a charm refresh during `terraform apply`.

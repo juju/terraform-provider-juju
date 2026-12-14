@@ -384,7 +384,7 @@ func (r *applicationResource) Schema(ctx context.Context, _ resource.SchemaReque
 				},
 			},
 			EndpointBindingsKey: schema.SetNestedAttribute{
-				Description: "Configure endpoint bindings",
+				Description: "Configure endpoint bindings.",
 				Optional:    true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -1058,9 +1058,20 @@ func (r *applicationResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
+	var priorBindings []nestedEndpointBinding
+	resp.Diagnostics.Append(state.EndpointBindings.ElementsAs(ctx, &priorBindings, false)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	trackedEndpoints := make(map[string]struct{}, len(priorBindings))
+	for _, binding := range priorBindings {
+		trackedEndpoints[binding.Endpoint.ValueString()] = struct{}{}
+	}
+
 	response, err := r.client.Applications.ReadApplication(ctx, &juju.ReadApplicationInput{
-		ModelUUID: modelUUID,
-		AppName:   appName,
+		ModelUUID:               modelUUID,
+		AppName:                 appName,
+		TrackedBindingEndpoints: trackedEndpoints,
 	})
 	if err != nil {
 		resp.Diagnostics.Append(handleApplicationNotFoundError(ctx, err, &resp.State)...)
@@ -1158,6 +1169,12 @@ func (r *applicationResource) Read(ctx context.Context, req resource.ReadRequest
 			resp.Diagnostics.Append(dErr...)
 			return
 		}
+	} else if len(priorBindings) > 0 {
+		// Juju returned no bindings, so the prior ones are gone. Clear them from
+		// state, otherwise they would linger and hide the drift from the config.
+		// When there were no prior bindings state is left untouched: an empty
+		// set in config must stay empty instead of becoming null.
+		state.EndpointBindings = types.SetNull(endpointBindingsType)
 	}
 
 	// convert the storage map to a list of nestedStorage
