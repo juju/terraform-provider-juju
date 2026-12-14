@@ -1,0 +1,17 @@
+name: CI dashboard
+
+# Publishes a flakiness dashboard of this repository's workflows to its
+# GitHub Pages. See https://github.com/SimoneDutto/ci-flakiness-dashboard.
+on:
+  schedule:
+    - cron: "0 6 * * *" # daily at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  dashboard:
+    uses: SimoneDutto/flakiness-dashboard-action/.github/workflows/dashboard.yml@master
