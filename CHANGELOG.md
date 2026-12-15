@@ -1,3 +1,125 @@
+# 2.5.0
+
+NOTES:
+
+* **This release requires Juju controller version 3 or higher. This version doesn't support 2.9.**
+* **If using JAAS, this release requires Juju controller version 3.6.5 or higher.**
+* This release uses Juju client api code from the latest Juju.
+* The new write-only `registry_credentials_wo` attribute requires Terraform 1.11 or later.
+
+ENHANCEMENTS
+
+* Add write-only `registry_credentials_wo` to `juju_application` by @alesstimec in [#1398](https://github.com/juju/terraform-provider-juju/pull/1398)
+* Read/refresh controller addresses in `juju_controller` by @kian99 in [#1399](https://github.com/juju/terraform-provider-juju/pull/1399)
+* Enforce cloud-credential owner by @kian99 in [#1400](https://github.com/juju/terraform-provider-juju/pull/1400)
+* Remove cloud-credential from state if not found by @kian99 in [#1403](https://github.com/juju/terraform-provider-juju/pull/1403)
+
+BUG FIXES
+
+* Compute precise charm resource updates by @alesstimec in [#1410](https://github.com/juju/terraform-provider-juju/pull/1410)
+* Fix bindings in the default space not being tracked properly by @SimoneDutto in [#1422](https://github.com/juju/terraform-provider-juju/pull/1422)
+* Bring back v0 -> v2 `UpgradeState` by @SimoneDutto in [#1428](https://github.com/juju/terraform-provider-juju/pull/1428)
+
+DOCUMENTATION
+
+* Group the machine and Kubernetes cloud sections under Add a cloud by @tmihoc in [#1407](https://github.com/juju/terraform-provider-juju/pull/1407)
+* Remove the unavailable rst2html dependency by @akcano in [#1413](https://github.com/juju/terraform-provider-juju/pull/1413)
+* Update upgrade to v2 docs by @kian99 in [#1421](https://github.com/juju/terraform-provider-juju/pull/1421)
+* Replace removed JAAS readthedocs link by @alesstimec in [#1424](https://github.com/juju/terraform-provider-juju/pull/1424)
+
+CI & MAINTENANCE
+
+* Update the weekly security scan by @alesstimec in [#1374](https://github.com/juju/terraform-provider-juju/pull/1374)
+* Reduce timeout in tests by @kian99 in [#1404](https://github.com/juju/terraform-provider-juju/pull/1404)
+* Adjust JAAS workflow script by @kian99 in [#1408](https://github.com/juju/terraform-provider-juju/pull/1408)
+* Add AGENTS.md by @SimoneDutto in [#1409](https://github.com/juju/terraform-provider-juju/pull/1409)
+* Pin HashiCorp dependencies in CI by @alesstimec in [#1426](https://github.com/juju/terraform-provider-juju/pull/1426)
+* Use GitHub-hosted runners by @SimoneDutto in [#1427](https://github.com/juju/terraform-provider-juju/pull/1427)
+
+NEW CONTRIBUTORS
+
+* @akcano made their first contribution in [#1413](https://github.com/juju/terraform-provider-juju/pull/1413)
+
+
+**Full Changelog**: https://github.com/juju/terraform-provider-juju/compare/v2.4.1...v2.5.0
+
+# 2.4.1
+
+NOTES:
+
+* **This release requires Juju controller version 3 or higher. This version doesn't support 2.9.**
+* **If using JAAS, this release requires Juju controller version 3.6.5 or higher.**
+* This release uses Juju client api code from the latest Juju.
+
+ENHANCEMENTS
+
+* Validate null values only if revision changes by @SimoneDutto in [#1391](https://github.com/juju/terraform-provider-juju/pull/1391)
+
+BUG FIXES
+
+* Use `errors.Is` for model not found error by @kian99 in [#1383](https://github.com/juju/terraform-provider-juju/pull/1383)
+* Correctly handle channel with branch by @kian99 in [#1392](https://github.com/juju/terraform-provider-juju/pull/1392)
+
+DOCUMENTATION
+
+* Fix base reference in the example so it can be copied by @ale8k in [#1387](https://github.com/juju/terraform-provider-juju/pull/1387)
+
+CI & MAINTENANCE
+
+* Reenable JAAS group tests by @SimoneDutto in [#1379](https://github.com/juju/terraform-provider-juju/pull/1379)
+* Fix test issues with Juju 4.1 by @kian99 in [#1384](https://github.com/juju/terraform-provider-juju/pull/1384)
+* Remove test skips against Juju 4 by @kian99 in [#1385](https://github.com/juju/terraform-provider-juju/pull/1385)
+* Merge main to v2.4 by @kian99 in [#1394](https://github.com/juju/terraform-provider-juju/pull/1394)
+
+
+**Full Changelog**: https://github.com/juju/terraform-provider-juju/compare/v2.4.0...v2.4.1
+
+# 2.4.0
+
+NOTES:
+
+* **This release requires Juju controller version 3 or higher. This version doesn't support 2.9.**
+* **If using JAAS, this release requires Juju controller version 3.6.5 or higher.**
+* This release uses Juju client api code from the latest Juju.
+
+ENHANCEMENTS
+
+* Enable `enable-ha` for Juju 4 by @SimoneDutto in [#1369](https://github.com/juju/terraform-provider-juju/pull/1369)
+
+BUG FIXES
+
+* Tweak revision invalidator modifier by @kian99 in [#1355](https://github.com/juju/terraform-provider-juju/pull/1355)
+* Check secret `wo` map elements for nulls and error on null by @ale8k in [#1375](https://github.com/juju/terraform-provider-juju/pull/1375)
+
+DOCUMENTATION
+
+* Update minimum supported Juju version by @luci1900 in [#1358](https://github.com/juju/terraform-provider-juju/pull/1358)
+* Explain how to use `terraform query` to import a manual deploy by @luci1900 in [#1360](https://github.com/juju/terraform-provider-juju/pull/1360)
+
+CI & MAINTENANCE
+
+* Set `forceBase` flag true for charm updates by @kian99 in [#1366](https://github.com/juju/terraform-provider-juju/pull/1366)
+* Remove test skips by @kian99 in [#1370](https://github.com/juju/terraform-provider-juju/pull/1370)
+* Merge v2.3 into main by @ale8k in [#1382](https://github.com/juju/terraform-provider-juju/pull/1382)
+
+
+**Full Changelog**: https://github.com/juju/terraform-provider-juju/compare/v2.3.1...v2.4.0
+
+# 2.3.1
+
+NOTES:
+
+* **This release requires Juju controller version 3 or higher. This version doesn't support 2.9.**
+* **If using JAAS, this release requires Juju controller version 3.6.5 or higher.**
+* This release uses Juju client api code from the latest Juju.
+
+BUG FIXES
+
+* Tweak revision invalidator modifier by @kian99 in [#1359](https://github.com/juju/terraform-provider-juju/pull/1359)
+
+
+**Full Changelog**: https://github.com/juju/terraform-provider-juju/compare/v2.3.0...v2.3.1
+
 # 2.3.0
 
 NOTES:
