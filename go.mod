@@ -21,7 +21,6 @@ require (
 	github.com/juju/errors v1.0.0
 	// Juju v4.0.12
 	github.com/juju/juju v0.0.0-20261210063833-3010e1d6739f
-	github.com/juju/names/v5 v5.0.0
 	github.com/juju/names/v6 v6.0.0
 	github.com/juju/proxy v1.0.0
 	github.com/juju/retry v1.0.1
@@ -136,6 +135,7 @@ require (
 	github.com/juju/lumberjack/v2 v2.0.2 // indirect
 	github.com/juju/mgo/v3 v3.0.9 // indirect
 	github.com/juju/mutex/v2 v2.0.0 // indirect
+	github.com/juju/names/v5 v5.0.0 // indirect
 	github.com/juju/os/v2 v2.2.5 // indirect
 	github.com/juju/persistent-cookiejar v1.0.0 // indirect
 	github.com/juju/schema v1.2.0 // indirect
