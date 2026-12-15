@@ -336,7 +336,7 @@ func (jc *jaasClient) ListAvailableControllers(ctx context.Context, cloud, regio
 	client := jc.getJaasApiClient(conn)
 	controllers, err := client.FilterControllers(ctx, &req)
 	if jujuparams.IsCodeNotImplemented(err) {
-		return nil, errors.New("JAAS does not support controller filtering, upgrade JIMM to a version with JIMM facade version 5")
+		return nil, errors.New("JAAS does not support listing available controllers, upgrade JIMM to a version with JIMM facade version 5")
 	}
 	return controllers, err
 }

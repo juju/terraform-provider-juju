@@ -351,7 +351,7 @@ func (s *JaasSuite) TestListAvailableControllersNotSupported() {
 
 	client := s.getJaasClient()
 	_, err := client.ListAvailableControllers(s.T().Context(), "aws", "eu-west-1", "4", "")
-	s.Require().EqualError(err, "JAAS does not support controller filtering, upgrade JIMM to a version with JIMM facade version 5")
+	s.Require().EqualError(err, "JAAS does not support listing available controllers, upgrade JIMM to a version with JIMM facade version 5")
 }
 
 func (s *JaasSuite) TestGetRole() {

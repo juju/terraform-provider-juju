@@ -1,6 +1,6 @@
 module github.com/juju/terraform-provider-juju
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/bflad/tfproviderlint v0.30.0
