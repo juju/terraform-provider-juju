@@ -3,12 +3,12 @@
 page_title: "juju_jaas_model_placement Resource - terraform-provider-juju"
 subcategory: ""
 description: |-
-  A resource that selects a JAAS controller for a cloud region and controller version. The selection is made once, when the resource is created, and kept in state. Later changes to the controllers in JAAS do not change the selection. Use controller_name as the target_controller of a juju_model. Changing any argument selects a controller again and replaces this resource, which also replaces any models that use it.
+  A resource that selects a JAAS controller for a cloud region and controller version. The selection is made once, when the resource is created, and kept in state. Later changes to the controllers in JAAS do not change the selection. Use controller_name as the target_controller of a juju_model. Changing any argument selects a controller again and replaces this resource, which also replaces (or migrates) any models that use it.
 ---
 
 # juju_jaas_model_placement (Resource)
 
-A resource that selects a JAAS controller for a cloud region and controller version. The selection is made once, when the resource is created, and kept in state. Later changes to the controllers in JAAS do not change the selection. Use `controller_name` as the `target_controller` of a `juju_model`. Changing any argument selects a controller again and replaces this resource, which also replaces any models that use it.
+A resource that selects a JAAS controller for a cloud region and controller version. The selection is made once, when the resource is created, and kept in state. Later changes to the controllers in JAAS do not change the selection. Use `controller_name` as the `target_controller` of a `juju_model`. Changing any argument selects a controller again and replaces this resource, which also replaces (or migrates) any models that use it.
 
 ## Example Usage
 
@@ -36,18 +36,18 @@ resource "juju_model" "development" {
 ### Required
 
 - `cloud` (String) Name of the cloud the controller must serve.
-- `region` (String) Name of the cloud region the controller must serve.
+- `region` (String) Name of the cloud region the controller must serve. For a cloud with no regions, use `default`.
 - `version` (String) Controller version to match, either a major version (`4`) or a major.minor version (`4.1`). A major version matches any minor version, and a major.minor version matches any patch version.
 
 ### Optional
 
-- `order_by` (String) Order used to rank the matching controllers, as a comma-separated list of `key:direction` pairs. Keys are `version`, `priority`, `created_at` and `name`, and directions are `asc` and `desc`. The first controller in this order is selected. Defaults to `version:desc,priority:desc,created_at:desc,name:asc`.
+- `order_by` (String) Order used to rank the matching controllers, as a comma-separated list of `key:direction` pairs, for example `version:desc,name:asc`. Keys are `version`, `priority`, `created_at` and `name`, and directions are `asc` and `desc`. The first controller in this order is selected. When not set, JAAS uses its default order, which currently ranks the highest version first, then the highest region priority, then the newest controller.
 
 ### Read-Only
 
 - `controller_name` (String) Name of the selected controller, the first entry in `controllers`.
 - `controller_version` (String) Major.minor version of the selected controller.
-- `controllers` (Attributes List) The controllers that matched when the resource was created, in `order_by` order. Versions are major.minor only. (see [below for nested schema](#nestedatt--controllers))
+- `controllers` (Attributes List) The ordered list of controllers that match the supplied filters, as JAAS returned it when the resource was created. Versions are major.minor only. (see [below for nested schema](#nestedatt--controllers))
 
 <a id="nestedatt--controllers"></a>
 ### Nested Schema for `controllers`

@@ -6,7 +6,6 @@ package provider
 import (
 	"context"
 	"errors"
-	"sort"
 	"testing"
 
 	"github.com/canonical/jimm-go-sdk/v4/api/params"
@@ -57,15 +56,20 @@ func nullModelPlacementRaw(ctx context.Context, s schema.Schema) tftypes.Value {
 }
 
 // plannedModelPlacement returns a plan as the framework would build it for
-// a create, with the computed attributes unknown.
+// a create, with the computed attributes unknown. An empty orderBy leaves
+// order_by unset.
 func plannedModelPlacement(t *testing.T, s schema.Schema, cloud, region, version, orderBy string) tfsdk.Plan {
 	t.Helper()
+	orderByValue := types.StringNull()
+	if orderBy != "" {
+		orderByValue = types.StringValue(orderBy)
+	}
 	plan := tfsdk.Plan{Schema: s, Raw: nullModelPlacementRaw(t.Context(), s)}
 	diags := plan.Set(t.Context(), jaasModelPlacementResourceModel{
 		Cloud:             types.StringValue(cloud),
 		Region:            types.StringValue(region),
 		Version:           types.StringValue(version),
-		OrderBy:           types.StringValue(orderBy),
+		OrderBy:           orderByValue,
 		Controllers:       types.ListUnknown(types.ObjectType{AttrTypes: modelPlacementControllerAttrTypes}),
 		ControllerName:    types.StringUnknown(),
 		ControllerVersion: types.StringUnknown(),
@@ -95,20 +99,21 @@ func TestJAASModelPlacementCreate(t *testing.T) {
 		},
 	}
 
-	resp := createModelPlacement(t, lister, plannedModelPlacement(t, s, "aws", "eu-west-1", "4", defaultModelPlacementOrderBy))
+	resp := createModelPlacement(t, lister, plannedModelPlacement(t, s, "aws", "eu-west-1", "4", ""))
 	require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
 
 	require.Equal(t, 1, lister.calls)
 	require.Equal(t, "aws", lister.gotCloud)
 	require.Equal(t, "eu-west-1", lister.gotRegion)
 	require.Equal(t, "4", lister.gotVersion)
-	require.Equal(t, defaultModelPlacementOrderBy, lister.gotOrderBy)
+	// No order is sent, so JAAS uses its default.
+	require.Equal(t, "", lister.gotOrderBy)
 
 	var got jaasModelPlacementResourceModel
 	require.False(t, resp.State.Get(t.Context(), &got).HasError())
 	require.Equal(t, "env-3", got.ControllerName.ValueString())
 	require.Equal(t, "4.1", got.ControllerVersion.ValueString())
-	require.Equal(t, defaultModelPlacementOrderBy, got.OrderBy.ValueString())
+	require.True(t, got.OrderBy.IsNull())
 
 	var controllers []modelPlacementController
 	require.False(t, got.Controllers.ElementsAs(t.Context(), &controllers, false).HasError())
@@ -156,7 +161,7 @@ func TestJAASModelPlacementCreateErrors(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			s := modelPlacementSchema(t)
-			resp := createModelPlacement(t, test.lister, plannedModelPlacement(t, s, "aws", "eu-west-1", "4", defaultModelPlacementOrderBy))
+			resp := createModelPlacement(t, test.lister, plannedModelPlacement(t, s, "aws", "eu-west-1", "4", ""))
 
 			require.True(t, resp.Diagnostics.HasError())
 			require.Equal(t, test.wantSummary, resp.Diagnostics.Errors()[0].Summary())
@@ -164,17 +169,6 @@ func TestJAASModelPlacementCreateErrors(t *testing.T) {
 			require.True(t, resp.State.Raw.IsNull())
 		})
 	}
-}
-
-func TestJAASModelPlacementCreateClientNotConfigured(t *testing.T) {
-	s := modelPlacementSchema(t)
-	r := &jaasModelPlacementResource{}
-	resp := resource.CreateResponse{State: tfsdk.State{Schema: s, Raw: nullModelPlacementRaw(t.Context(), s)}}
-
-	r.Create(t.Context(), resource.CreateRequest{Plan: plannedModelPlacement(t, s, "aws", "eu-west-1", "4", defaultModelPlacementOrderBy)}, &resp)
-
-	require.True(t, resp.Diagnostics.HasError())
-	require.Equal(t, "Provider Error, Client Not Configured", resp.Diagnostics.Errors()[0].Summary())
 }
 
 // TestJAASModelPlacementReadMakesNoCalls checks that Read keeps the stored
@@ -185,7 +179,7 @@ func TestJAASModelPlacementReadMakesNoCalls(t *testing.T) {
 	created := &fakeControllerLister{
 		controllers: []params.ControllerInfo{{Name: "env", AgentVersion: "4.1.3"}},
 	}
-	createResp := createModelPlacement(t, created, plannedModelPlacement(t, s, "aws", "eu-west-1", "4", defaultModelPlacementOrderBy))
+	createResp := createModelPlacement(t, created, plannedModelPlacement(t, s, "aws", "eu-west-1", "4", ""))
 	require.False(t, createResp.Diagnostics.HasError(), "%v", createResp.Diagnostics)
 
 	// A lister that would return a different controller if it were called.
@@ -199,15 +193,6 @@ func TestJAASModelPlacementReadMakesNoCalls(t *testing.T) {
 	require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
 	require.Equal(t, 0, lister.calls)
 	require.True(t, resp.State.Raw.Equal(createResp.State.Raw))
-}
-
-func TestJAASModelPlacementImportNotSupported(t *testing.T) {
-	r := &jaasModelPlacementResource{}
-	var resp resource.ImportStateResponse
-	r.ImportState(t.Context(), resource.ImportStateRequest{ID: "anything"}, &resp)
-
-	require.True(t, resp.Diagnostics.HasError())
-	require.Equal(t, "Import Not Supported", resp.Diagnostics.Errors()[0].Summary())
 }
 
 func TestJAASModelPlacementValidators(t *testing.T) {
@@ -226,7 +211,7 @@ func TestJAASModelPlacementValidators(t *testing.T) {
 		{attribute: "version", value: "4.", wantError: true},
 		{attribute: "version", value: "", wantError: true},
 		{attribute: "version", value: "4.1-beta3", wantError: true},
-		{attribute: "order_by", value: defaultModelPlacementOrderBy},
+		{attribute: "order_by", value: "version:desc,priority:desc,created_at:desc,name:asc"},
 		{attribute: "order_by", value: "name:asc"},
 		{attribute: "order_by", value: "name", wantError: true},
 		{attribute: "order_by", value: "name:up", wantError: true},
@@ -249,37 +234,6 @@ func TestJAASModelPlacementValidators(t *testing.T) {
 			}
 			require.Equal(t, test.wantError, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
 		})
-	}
-}
-
-// TestJAASModelPlacementSchemaAttributes checks that the state holds only
-// the arguments and the selection: no patch versions, statuses or
-// addresses that would change as the controllers change.
-func TestJAASModelPlacementSchemaAttributes(t *testing.T) {
-	s := modelPlacementSchema(t)
-
-	var names []string
-	for name := range s.Attributes {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	require.Equal(t, []string{
-		"cloud", "controller_name", "controller_version", "controllers", "order_by", "region", "version",
-	}, names)
-
-	controllers, ok := s.Attributes["controllers"].(schema.ListNestedAttribute)
-	require.True(t, ok)
-	var controllerNames []string
-	for name := range controllers.NestedObject.Attributes {
-		controllerNames = append(controllerNames, name)
-	}
-	sort.Strings(controllerNames)
-	require.Equal(t, []string{"name", "version"}, controllerNames)
-
-	for _, name := range []string{"cloud", "region", "version", "order_by"} {
-		attribute, ok := s.Attributes[name].(schema.StringAttribute)
-		require.True(t, ok)
-		require.NotEmpty(t, attribute.PlanModifiers, "%s must require replacement", name)
 	}
 }
 

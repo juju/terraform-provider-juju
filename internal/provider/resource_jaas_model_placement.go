@@ -15,7 +15,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -24,11 +23,6 @@ import (
 
 	"github.com/juju/terraform-provider-juju/internal/juju"
 )
-
-// defaultModelPlacementOrderBy is the order used to rank the matching
-// controllers when order_by is not set. It is always sent to JIMM so the
-// result does not depend on JIMM's own default.
-const defaultModelPlacementOrderBy = "version:desc,priority:desc,created_at:desc,name:asc"
 
 var (
 	// modelPlacementVersionRegex matches a major ("4") or major.minor
@@ -98,7 +92,7 @@ func (r *jaasModelPlacementResource) Schema(_ context.Context, _ resource.Schema
 			"The selection is made once, when the resource is created, and kept in state. Later changes to " +
 			"the controllers in JAAS do not change the selection. Use `controller_name` as the " +
 			"`target_controller` of a `juju_model`. Changing any argument selects a controller again and " +
-			"replaces this resource, which also replaces any models that use it.",
+			"replaces this resource, which also replaces (or migrates) any models that use it.",
 		Attributes: map[string]schema.Attribute{
 			"cloud": schema.StringAttribute{
 				Description: "Name of the cloud the controller must serve.",
@@ -108,8 +102,9 @@ func (r *jaasModelPlacementResource) Schema(_ context.Context, _ resource.Schema
 				},
 			},
 			"region": schema.StringAttribute{
-				Description: "Name of the cloud region the controller must serve.",
-				Required:    true,
+				Description: "Name of the cloud region the controller must serve. For a cloud with no " +
+					"regions, use `default`.",
+				Required: true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
@@ -131,12 +126,12 @@ func (r *jaasModelPlacementResource) Schema(_ context.Context, _ resource.Schema
 			},
 			"order_by": schema.StringAttribute{
 				Description: "Order used to rank the matching controllers, as a comma-separated list of " +
-					"`key:direction` pairs. Keys are `version`, `priority`, `created_at` and `name`, and " +
-					"directions are `asc` and `desc`. The first controller in this order is selected. " +
-					"Defaults to `" + defaultModelPlacementOrderBy + "`.",
+					"`key:direction` pairs, for example `version:desc,name:asc`. Keys are `version`, " +
+					"`priority`, `created_at` and `name`, and directions are `asc` and `desc`. The first " +
+					"controller in this order is selected. When not set, JAAS uses its default order, which " +
+					"currently ranks the highest version first, then the highest region priority, then the " +
+					"newest controller.",
 				Optional: true,
-				Computed: true,
-				Default:  stringdefault.StaticString(defaultModelPlacementOrderBy),
 				Validators: []validator.String{
 					stringvalidator.RegexMatches(
 						modelPlacementOrderByRegex,
@@ -148,8 +143,8 @@ func (r *jaasModelPlacementResource) Schema(_ context.Context, _ resource.Schema
 				},
 			},
 			"controllers": schema.ListNestedAttribute{
-				Description: "The controllers that matched when the resource was created, in `order_by` " +
-					"order. Versions are major.minor only.",
+				Description: "The ordered list of controllers that match the supplied filters, as JAAS " +
+					"returned it when the resource was created. Versions are major.minor only.",
 				Computed: true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -226,11 +221,8 @@ func (r *jaasModelPlacementResource) Create(ctx context.Context, req resource.Cr
 	cloud := plan.Cloud.ValueString()
 	region := plan.Region.ValueString()
 	wantVersion := plan.Version.ValueString()
+	// An empty order makes JAAS use its default order.
 	orderBy := plan.OrderBy.ValueString()
-	if orderBy == "" {
-		orderBy = defaultModelPlacementOrderBy
-		plan.OrderBy = types.StringValue(orderBy)
-	}
 
 	controllers, err := r.lister.ListAvailableControllers(ctx, cloud, region, wantVersion, orderBy)
 	if err != nil {
