@@ -701,7 +701,10 @@ func TestAcc_ResourceControllerWithJujuBinary(t *testing.T) {
 				Config:      testAccResourceControllerScaleDownHAErrors(controllerName, updatedAgentVersion, baseBootstrapConfig, unsetControllerConfig, unsetControllerModelConfig),
 				ExpectError: regexp.MustCompile(`(?i)(not supported|cannot remove controllers)`),
 			},
-		}, testJAASControllerResourceSteps(t, resourceName, controllerName, updatedAgentVersion, baseBootstrapConfig)...),
+		}, append(
+			testJAASControllerResourceSteps(t, resourceName, controllerName, updatedAgentVersion, baseBootstrapConfig),
+			testJAASModelPlacementSteps(t, controllerName, updatedAgentVersion, baseBootstrapConfig)...,
+		)...),
 		CheckDestroy: func(s *terraform.State) error {
 			if isJAAS() {
 				if err := testAccCheckJaasControllerRegistered(t, controllerName, false)(s); err != nil {
