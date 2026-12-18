@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/canonical/jimm-go-sdk/v3/api/params"
+	"github.com/canonical/jimm-go-sdk/v4/api/params"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"

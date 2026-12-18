@@ -21,7 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/juju/juju/api/base"
 	jujustorage "github.com/juju/juju/core/storage"
-	"github.com/juju/names/v5"
+	"github.com/juju/names/v6"
 
 	"github.com/juju/terraform-provider-juju/internal/juju"
 )

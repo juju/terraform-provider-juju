@@ -9,14 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/canonical/jimm-go-sdk/v3/api"
-	"github.com/canonical/jimm-go-sdk/v3/api/params"
+	"github.com/canonical/jimm-go-sdk/v4/api"
+	"github.com/canonical/jimm-go-sdk/v4/api/params"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/juju/terraform-provider-juju/internal/juju"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -153,7 +152,7 @@ func testAccCheckJaasResourceAccess(ctx context.Context, relation string, object
 			return err
 		}
 		defer func() { _ = conn.Close() }()
-		jc := api.NewClient(juju.JaasConnShim{Connection: conn})
+		jc := api.NewClient(conn)
 		req := params.ListRelationshipTuplesRequest{
 			Tuple: params.RelationshipTuple{
 				Object:       *object,
@@ -161,7 +160,7 @@ func testAccCheckJaasResourceAccess(ctx context.Context, relation string, object
 				TargetObject: *target,
 			},
 		}
-		resp, err := jc.ListRelationshipTuples(&req)
+		resp, err := jc.ListRelationshipTuples(ctx, &req)
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") && expectedAccess == false {
 				return nil

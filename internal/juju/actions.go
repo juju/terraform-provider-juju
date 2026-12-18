@@ -12,7 +12,7 @@ import (
 	"github.com/juju/juju/api"
 	"github.com/juju/juju/api/client/action"
 	apiclient "github.com/juju/juju/api/client/client"
-	"github.com/juju/names/v5"
+	"github.com/juju/names/v6"
 )
 
 // EnqueueActionArgs holds the arguments to enqueue an action on a unit.

@@ -8,7 +8,7 @@ import (
 	"fmt"
 
 	"github.com/juju/juju/api"
-	"github.com/juju/names/v5"
+	"github.com/juju/names/v6"
 )
 
 type infoParameters struct {
