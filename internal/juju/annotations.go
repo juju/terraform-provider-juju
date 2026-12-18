@@ -9,7 +9,7 @@ import (
 	"github.com/juju/errors"
 	"github.com/juju/juju/api"
 	"github.com/juju/juju/api/client/annotations"
-	"github.com/juju/names/v5"
+	"github.com/juju/names/v6"
 )
 
 type annotationsClient struct {

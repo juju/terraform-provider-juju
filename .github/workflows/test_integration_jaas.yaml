@@ -46,7 +46,7 @@ jobs:
             jimm_action_ref: v3
             juju_channel: 3/stable
             label: "jimm-3-juju-3"
-          - jimm_version: v4.0.0-alpha4
+          - jimm_version: v4.0.0
             jimm_action_ref: v4
             juju_channel: 4.0/stable
             label: "jimm-4-juju-4"

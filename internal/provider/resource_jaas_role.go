@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/canonical/jimm-go-sdk/v3/names"
+	"github.com/canonical/jimm-go-sdk/v4/names"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"

@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	jaasApi "github.com/canonical/jimm-go-sdk/v3/api"
+	jaasApi "github.com/canonical/jimm-go-sdk/v4/api"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/juju/errors"
 	"github.com/juju/juju/api"
@@ -24,7 +24,7 @@ import (
 	"github.com/juju/juju/core/model"
 	"github.com/juju/juju/core/semversion"
 	"github.com/juju/juju/rpc/params"
-	"github.com/juju/names/v5"
+	"github.com/juju/names/v6"
 	proxyutils "github.com/juju/proxy"
 	"github.com/juju/utils/cache"
 )
@@ -280,8 +280,8 @@ func (sc *sharedClient) IsJAAS(ctx context.Context, defaultVal bool) bool {
 			return
 		}
 		defer conn.Close()
-		jc := jaasApi.NewClient(JaasConnShim{conn})
-		_, err = jc.ListControllers()
+		jc := jaasApi.NewClient(conn)
+		_, err = jc.ListControllers(ctx)
 		if err == nil {
 			sc.isJAAS = true
 			return

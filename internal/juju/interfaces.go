@@ -7,7 +7,7 @@ import (
 	"context"
 	"io"
 
-	jaasparams "github.com/canonical/jimm-go-sdk/v3/api/params"
+	jaasparams "github.com/canonical/jimm-go-sdk/v4/api/params"
 	"github.com/juju/juju/api"
 	apiapplication "github.com/juju/juju/api/client/application"
 	apiclient "github.com/juju/juju/api/client/client"
@@ -149,23 +149,24 @@ type SSHKeyManagerClient interface {
 
 // JaasAPIClient defines the set of methods that the JAAS API provides.
 type JaasAPIClient interface {
-	AddModelToController(req *jaasparams.AddModelToControllerRequest) (params.ModelInfo, error)
-	AddCloudToController(req *jaasparams.AddCloudToControllerRequest) error
-	RemoveCloudFromController(req *jaasparams.RemoveCloudFromControllerRequest) error
-	AddController(req *jaasparams.AddControllerRequest) (jaasparams.ControllerInfo, error)
-	ListControllers() ([]jaasparams.ControllerInfo, error)
-	RemoveController(req *jaasparams.RemoveControllerRequest) (jaasparams.ControllerInfo, error)
-	ListRelationshipTuples(req *jaasparams.ListRelationshipTuplesRequest) (*jaasparams.ListRelationshipTuplesResponse, error)
-	AddRelation(req *jaasparams.AddRelationRequest) error
-	RemoveRelation(req *jaasparams.RemoveRelationRequest) error
-	AddGroup(req *jaasparams.AddGroupRequest) (jaasparams.AddGroupResponse, error)
-	GetGroup(req *jaasparams.GetGroupRequest) (jaasparams.GetGroupResponse, error)
-	RenameGroup(req *jaasparams.RenameGroupRequest) error
-	RemoveGroup(req *jaasparams.RemoveGroupRequest) error
-	AddRole(req *jaasparams.AddRoleRequest) (jaasparams.AddRoleResponse, error)
-	GetRole(req *jaasparams.GetRoleRequest) (jaasparams.GetRoleResponse, error)
-	RenameRole(req *jaasparams.RenameRoleRequest) error
-	RemoveRole(req *jaasparams.RemoveRoleRequest) error
+	AddModelToController(ctx context.Context, req *jaasparams.AddModelToControllerRequest) (params.ModelInfo, error)
+	AddCloudToController(ctx context.Context, req *jaasparams.AddCloudToControllerRequest) error
+	RemoveCloudFromController(ctx context.Context, req *jaasparams.RemoveCloudFromControllerRequest) error
+	AddController(ctx context.Context, req *jaasparams.AddControllerRequest) (jaasparams.ControllerInfo, error)
+	ListControllers(ctx context.Context) ([]jaasparams.ControllerInfo, error)
+	FilterControllers(ctx context.Context, req *jaasparams.ListControllersRequest) ([]jaasparams.ControllerInfo, error)
+	RemoveController(ctx context.Context, req *jaasparams.RemoveControllerRequest) (jaasparams.ControllerInfo, error)
+	ListRelationshipTuples(ctx context.Context, req *jaasparams.ListRelationshipTuplesRequest) (*jaasparams.ListRelationshipTuplesResponse, error)
+	AddRelation(ctx context.Context, req *jaasparams.AddRelationRequest) error
+	RemoveRelation(ctx context.Context, req *jaasparams.RemoveRelationRequest) error
+	AddGroup(ctx context.Context, req *jaasparams.AddGroupRequest) (jaasparams.AddGroupResponse, error)
+	GetGroup(ctx context.Context, req *jaasparams.GetGroupRequest) (jaasparams.GetGroupResponse, error)
+	RenameGroup(ctx context.Context, req *jaasparams.RenameGroupRequest) error
+	RemoveGroup(ctx context.Context, req *jaasparams.RemoveGroupRequest) error
+	AddRole(ctx context.Context, req *jaasparams.AddRoleRequest) (jaasparams.AddRoleResponse, error)
+	GetRole(ctx context.Context, req *jaasparams.GetRoleRequest) (jaasparams.GetRoleResponse, error)
+	RenameRole(ctx context.Context, req *jaasparams.RenameRoleRequest) error
+	RemoveRole(ctx context.Context, req *jaasparams.RemoveRoleRequest) error
 }
 
 // CloudAPIClient defines the methods the Juju API client provides for clouds.

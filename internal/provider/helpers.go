@@ -101,6 +101,8 @@ const (
 	LogResourceJAASGroup = "resource-jaas-group"
 	// LogResourceJAASRole is the logging subsystem for JAAS role resources.
 	LogResourceJAASRole = "resource-jaas-role"
+	// LogResourceJAASModelPlacement is the logging subsystem for JAAS model placement resources.
+	LogResourceJAASModelPlacement = "resource-jaas-model-placement"
 )
 
 // LogResourceIntegration is the logging subsystem for integration resources.
