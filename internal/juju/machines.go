@@ -162,7 +162,8 @@ func (c *machinesClient) createMachine(ctx context.Context, conn api.Connection,
 		if err != nil {
 			return "", errors.Trace(err)
 		}
-		return manualProvision(ctx, machineAPIClient, cfg,
+		client := lockedProvisioningClient{ProvisioningClientAPI: machineAPIClient, mu: &c.createMu}
+		return manualProvision(ctx, client, cfg,
 			input.SSHAddress, input.PublicKeyFile, input.PrivateKeyFile)
 	}
 
@@ -219,7 +220,8 @@ func (c *machinesClient) createMachine(ctx context.Context, conn api.Connection,
 	addMachineArgs := []params.AddMachineParams{machineParams}
 
 	// There is a bug in juju that affects concurrent creation of machines, so we make
-	// all AddMachine calls sequential.
+	// all AddMachine calls sequential. Manual provisioning shares this lock through
+	// lockedProvisioningClient.
 	// TODO (alesstimec): remove once this bug in Juju is fixed.
 	c.createMu.Lock()
 	machines, err := machineAPIClient.AddMachines(ctx, addMachineArgs)
@@ -274,6 +276,23 @@ func fromLegacyCentosChannel(series string) string {
 		return strings.TrimLeft(series, "centos")
 	}
 	return series
+}
+
+// lockedProvisioningClient serialises AddMachines calls made while manually
+// provisioning a machine, sharing the lock createMachine uses for regular
+// machines. Concurrent AddMachines calls can fail in Juju with
+// "cannot add a new machine: transaction aborted". Only AddMachines is locked,
+// so the slower SSH steps of manual provisioning still run in parallel.
+type lockedProvisioningClient struct {
+	manual.ProvisioningClientAPI
+	mu *sync.Mutex
+}
+
+// AddMachines calls the wrapped client's AddMachines while holding the lock.
+func (c lockedProvisioningClient) AddMachines(ctx context.Context, args []params.AddMachineParams) ([]params.AddMachinesResult, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.ProvisioningClientAPI.AddMachines(ctx, args)
 }
 
 // manualProvision calls the sshprovisioner.ProvisionMachine on the Juju side
