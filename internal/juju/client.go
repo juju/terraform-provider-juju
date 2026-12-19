@@ -14,6 +14,7 @@ import (
 
 	jaasApi "github.com/canonical/jimm-go-sdk/v3/api"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/juju/clock"
 	"github.com/juju/errors"
 	"github.com/juju/juju/api"
 	apiclient "github.com/juju/juju/api/client/client"
@@ -26,6 +27,7 @@ import (
 	"github.com/juju/juju/rpc/params"
 	"github.com/juju/names/v5"
 	proxyutils "github.com/juju/proxy"
+	"github.com/juju/retry"
 	"github.com/juju/utils/cache"
 )
 
@@ -45,9 +47,14 @@ const (
 	// PrefixStorage is the resource identifier prefix for storage entities.
 	PrefixStorage = "storage-"
 	// UnspecifiedRevision indicates that no revision was provided.
-	UnspecifiedRevision                  = -1
-	customTimeoutKey                     = "JUJU_CONNECTION_TIMEOUT"
-	connectionTimeout                    = 30 * time.Second
+	UnspecifiedRevision = -1
+	customTimeoutKey    = "JUJU_CONNECTION_TIMEOUT"
+	connectionTimeout   = 30 * time.Second
+	// connectRetryAttempts is how many times opening an API connection is tried
+	// when an attempt times out. Each attempt is bounded by the connection timeout,
+	// so an unreachable controller still fails after a few attempts.
+	connectRetryAttempts                 = 3
+	connectRetryDelay                    = 1 * time.Second
 	serviceAccountSuffix                 = "@serviceaccount"
 	defaultModelStatusCacheInterval      = 5 * time.Second
 	defaultModelStatusCacheRetryInterval = defaultModelStatusCacheInterval / 2
@@ -379,9 +386,54 @@ func (sc *sharedClient) connect(ctx context.Context, conf connector.SimpleConfig
 		return nil, err
 	}
 
-	conn, err := connr.Connect(ctx)
+	conn, err := connectWithRetry(ctx, func(ctx context.Context) (api.Connection, error) {
+		return connr.Connect(ctx)
+	}, clock.WallClock, connectRetryDelay, sc.Warnf)
 	if err != nil {
 		sc.Errorf(err, "connection not established")
+		return nil, err
+	}
+	return conn, nil
+}
+
+// connectWithRetry opens an API connection, retrying when an attempt fails with
+// api.ConnectionOpenTimedOut. A single transient stall while dialling or logging
+// in should not fail a whole terraform apply. Any other error is returned at once.
+func connectWithRetry(
+	ctx context.Context,
+	connect func(context.Context) (api.Connection, error),
+	clk clock.Clock,
+	delay time.Duration,
+	warnf func(msg string, additionalFields ...map[string]interface{}),
+) (api.Connection, error) {
+	var conn api.Connection
+	err := retry.Call(retry.CallArgs{
+		Func: func() error {
+			var err error
+			conn, err = connect(ctx)
+			return err
+		},
+		IsFatalError: func(err error) bool {
+			return !errors.Is(err, api.ConnectionOpenTimedOut)
+		},
+		NotifyFunc: func(lastError error, attempt int) {
+			warnf("API connection open timed out", map[string]interface{}{
+				"attempt":      attempt,
+				"max_attempts": connectRetryAttempts,
+				"error":        lastError.Error(),
+			})
+		},
+		Attempts: connectRetryAttempts,
+		Delay:    delay,
+		Clock:    clk,
+		Stop:     ctx.Done(),
+	})
+	if err != nil {
+		// retry.LastError only understands the retry library's own wrapper
+		// errors; a fatal error is returned as-is, so only unwrap the wrappers.
+		if retry.IsAttemptsExceeded(err) || retry.IsRetryStopped(err) || retry.IsDurationExceeded(err) {
+			err = retry.LastError(err)
+		}
 		return nil, err
 	}
 	return conn, nil

@@ -125,6 +125,21 @@ Precedence order:
 - Global `default_timeouts` block
 - Built-in defaults (30 minutes for create/update, 15 minutes for delete).
 
+### Connection timeout
+
+Each attempt to open an API connection to the controller (dial and login) is
+limited to 30 seconds by default. Set the `JUJU_CONNECTION_TIMEOUT` environment
+variable to a number of seconds to change it, for example on a busy controller
+or a slow network:
+
+```shell
+export JUJU_CONNECTION_TIMEOUT=90
+```
+
+If an attempt times out, the provider tries again, making up to 3 attempts in total before
+failing the operation. Other connection errors, such as invalid credentials,
+are not retried.
+
 {{ .SchemaMarkdown | trimspace }}
 
 
