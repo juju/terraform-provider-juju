@@ -184,14 +184,13 @@ func (s *sshKeyResource) Create(ctx context.Context, req resource.CreateRequest,
 }
 
 // newSSHKeyID creates a new key ID of the form
-// ssh_key:<modelUUID>:<ssh-key-identifier>
-// the key identifier is currently based on the comment section of the ssh key
-// (e.g. user@hostname)
+// sshkey:<modelUUID>:<ssh-key-fingerprint>
+// where the fingerprint is the MD5 fingerprint of the key payload, not the
+// key's comment (e.g. user@hostname).
 //
-// Note the identifier of the key is an MD5 hash of the key payload. In Juju 4,
-// this has switched to an SHA256 hash, so it is not recommended to use the identifier
-// for API interactions where we need to interact with Juju and Juju 4, instead use
-// the actual key payload.
+// Juju 4 identifies keys by SHA256 fingerprints, so do not rely on the
+// fingerprint in this ID for API calls. Derive what you need from the key
+// payload instead.
 func newSSHKeyID(modelUUID string, keyIdentifier string) string {
 	return fmt.Sprintf("sshkey:%s:%s", modelUUID, keyIdentifier)
 }
